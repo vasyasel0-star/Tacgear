@@ -13,6 +13,35 @@ public final class Designs {
         return s.head == Head.NVG || s == ArmorSet.DESERT || s == ArmorSet.URBAN;
     }
 
+    /** Шлемы с противогазом или дыхательной маской. */
+    public static boolean hasMask(ArmorSet s) {
+        return switch (s) {
+            case ZONE_WANDERER, TUNNEL_RANGER, CHEM_LAB, RAD_SUIT, FIREFIGHTER -> true;
+            default -> false;
+        };
+    }
+
+    /** Шлемы со встроенным фонарём. */
+    public static boolean hasLamp(ArmorSet s) {
+        return switch (s) {
+            case FIREFIGHTER, TUNNEL_RANGER, ZONE_WANDERER, EOD, RAD_SUIT, SWAT -> true;
+            default -> false;
+        };
+    }
+
+    /** Фонарь сбоку шлема; выключенный не светится. */
+    public static void lamp(Mesh m, ArmorSet s, boolean on) {
+        m.caps = true;
+        m.grow = 1;
+        float x = switch (s) { case EOD -> 7.0f; case FIREFIGHTER -> 6.5f; case RAD_SUIT -> 6.3f; case SWAT -> 6.2f; default -> 5.9f; };
+        float y = -6.4f, z = -1.8f;
+        m.box(-x + 0.35f, y, z + 0.4f, 0.5f, 0.5f, 0.8f, Paint.DARK);          // кронштейн
+        m.box(-x - 0.15f, y, z, 0.65f, 0.8f, 1.4f, Paint.DARK);                // корпус
+        m.matte = !on;
+        m.blob(-x - 0.15f, y, z - 1.45f, 0.55f, 0.65f, 0.25f, 2, Paint.GLOW);  // линза
+        m.matte = false;
+    }
+
     /** Подвижная часть шлема. */
     public static void gear(Mesh m, ArmorSet s) {
         m.caps = false;
@@ -37,11 +66,12 @@ public final class Designs {
         return switch (s.chest) {
             case CARRIER -> 5.0f;
             case FIRE -> 6.8f;
-            case ZONE, TUNNEL -> 4.3f;
+            case ZONE -> 4.3f;
+            case TUNNEL -> 4.0f;
             case JUGG -> 4.9f;
             case EOD -> 5.7f;
             case CHEM, RAD -> 3.45f;
-            case GHILLIE -> 3.8f;
+            case GHILLIE -> 3.4f;
             default -> 3.3f;
         };
     }
@@ -51,6 +81,12 @@ public final class Designs {
         m.caps = true;
         m.back = back;
         ruck(m, 4.6f, -0.8f, 11.6f, 2.7f, Paint.CAMO);
+    }
+
+    /** Лоскуты маскхалата поверх рюкзака: рисуются только когда рюкзак надет. */
+    public static void packCover(Mesh m, float back) {
+        m.caps = true;
+        cloak(m, 0, back + 2.6f, -2.2f, 8.5f, 5.0f, 3.0f, 6, 26, 2.8f);
     }
 
     private static boolean sealed(ArmorSet s) { return s.chest == Chest.CHEM || s.chest == Chest.RAD; }
@@ -96,18 +132,163 @@ public final class Designs {
             roundHood(m, 5.8f, 42);
             for (int i = -1; i <= 1; i += 2) m.blob(i * 5.8f, -4.5f, 0, 0.8f, 1.6f, 1.6f, 2, Paint.ACCENT);
         } else if (s.head == Head.CHEM || s.head == Head.RAD) {
+            m.grow = 1.07f;
             roundHood(m, 5.6f, 43);
             gasMask(m);
         } else if (s.head == Head.ZONE) {
-            roundHood(m, 5.5f, 40);
-            gasMask(m);
+            zoneHead(m);
         } else if (s.head == Head.TUNNEL) {
-            m.shell(0, -5, 0, 5, 4.6f, 5.2f, 2.8f, -90, 2, -180, 180, Paint.ACCENT);
-            m.tube(0, 0, -5.1f, -4.3f, 5.15f, 5.35f, 5.15f, 5.35f, 2.8f, Paint.DARK);
-            m.box(0, -6.3f, -5.4f, 1.1f, 0.9f, 0.7f, Paint.DARK);
-            m.blob(0, -6.3f, -6.1f, 0.7f, 0.7f, 0.25f, 2, Paint.GLOW);
-            m.box(0, -1.4f, -4.3f, 4.2f, 1.6f, 0.4f, Paint.CAMO);
+            tunnelHead(m);
         }
+    }
+
+    /** Бродяга: тактический шлем с рельсами и военный противогаз. */
+    private static void zoneHead(Mesh m) {
+        m.grow = 1;
+        m.shell(0, -4, 0, 4.55f, 4.55f, 4.55f, 10, -30, 90, -180, 180, Paint.DARK);      // подшлемник
+        // шлем с высоким вырезом над ушами
+        m.shell(0, -5.3f, 0, 5.35f, 3.9f, 5.6f, 3.2f, -90, 0, -180, 180, Paint.VISOR);
+        m.tube(0, 0, -5.35f, -4.95f, 5.4f, 5.65f, 5.4f, 5.65f, 3.2f, Paint.DARK);
+        m.box(0, -7.4f, -5.45f, 1.1f, 0.9f, 0.3f, Paint.DARK);                            // крепление ПНВ
+        for (int i = -1; i <= 1; i += 2) {
+            m.box(i * 5.4f, -6.0f, 0.2f, 0.25f, 0.45f, 3.0f, Paint.DARK);                 // боковые рельсы
+            m.box(i * 4.9f, -3.2f, 0.4f, 0.55f, 1.5f, 1.3f, Paint.DARK);                  // наушники
+            m.box(i * 4.8f, -1.4f, -2.2f, 0.2f, 0.35f, 2.2f, Paint.ACCENT);
+        }
+        // резиновая маска с двумя круглыми стёклами
+        m.shell(0, -3.4f, -0.2f, 4.5f, 3.6f, 4.55f, 6, -55, 80, -148, -32, Paint.DARK);
+        for (int i = -1; i <= 1; i += 2) {
+            m.blob(i * 1.85f, -4.25f, -4.75f, 1.45f, 1.3f, 0.35f, 2, Paint.VISOR);
+            m.blob(i * 1.85f, -4.25f, -5.05f, 1.12f, 1.0f, 0.2f, 2, Paint.DARK);
+            m.box(i * 2.2f, -4.65f, -5.27f, 0.3f, 0.15f, 0.03f, Paint.VISOR);
+        }
+        m.blob(0, -1.5f, -5.0f, 1.35f, 1.4f, 0.9f, 3, Paint.DARK);
+        m.blob(0, -0.8f, -5.8f, 0.7f, 0.7f, 0.45f, 2, Paint.VISOR);                       // клапан
+        m.blob(-2.9f, -0.9f, -4.9f, 1.55f, 1.55f, 1.15f, 4, Paint.ACCENT);                // фильтр сбоку
+        m.blob(-2.9f, -0.9f, -6.05f, 1.0f, 1.0f, 0.18f, 2, Paint.DARK);
+    }
+
+    private static void zoneBody(Mesh m) {
+        m.tube(0, 0, -0.3f, 11.9f, 4.95f, 3.0f, 4.75f, 2.85f, 4, Paint.CAMO);
+        m.tube(0, 0, -1.2f, 0.4f, 2.9f, 2.8f, 3.8f, 3.3f, 3, Paint.CAMO);
+        // кожаный бронежилет
+        m.box(0, 4.8f, -3.3f, 3.6f, 3.9f, 0.45f, Paint.ACCENT);
+        m.box(0, 4.6f, 3.3f, 3.6f, 3.8f, 0.45f, Paint.ACCENT);
+        for (float y : new float[]{2.6f, 4.4f}) m.box(0, y, -3.8f, 3.3f, 0.12f, 0.08f, Paint.DARK);
+        for (int i = -1; i <= 1; i += 2) {
+            m.box(i * 2.7f, 1.0f, -3.55f, 0.5f, 2.0f, 0.22f, Paint.DARK);                 // лямки
+            m.box(i * 2.7f, -0.45f, 0, 0.55f, 0.3f, 3.6f, Paint.DARK);
+            m.box(i * 2.7f, 2.0f, -3.85f, 0.65f, 0.4f, 0.12f, Paint.VISOR);
+            m.box(i * 4.55f, 7.2f, 0, 0.45f, 1.1f, 3.2f, Paint.DARK);
+        }
+        for (int i = -1; i <= 1; i++) pouch(m, i * 2.2f, 7.2f, -4.15f, 0.95f, 1.6f, 0.55f, Paint.DARK);
+        m.box(1.9f, 3.4f, -3.95f, 0.9f, 1.2f, 0.35f, Paint.DARK);
+        m.blob(1.9f, 1.9f, -3.95f, 0.18f, 0.6f, 0.18f, 2, Paint.VISOR);
+        // пояс и подсумки
+        m.tube(0, 0, 9.6f, 10.8f, 5.05f, 3.15f, 5.05f, 3.15f, 5, Paint.DARK);
+        m.box(0, 10.2f, -3.3f, 0.85f, 0.7f, 0.15f, Paint.VISOR);
+        pouch(m, 3.4f, 11.5f, -3.4f, 1.15f, 1.35f, 0.65f, Paint.ACCENT);
+        pouch(m, -3.4f, 11.3f, -3.4f, 1.0f, 1.2f, 0.6f, Paint.ACCENT);
+        roll(m, 11.2f, 3.6f, 3.6f, Paint.DARK);
+    }
+
+    private static void zoneArm(Mesh m, int side) {
+        float x = side;
+        m.shell(x, -0.75f, 0, 2.8f, 1.65f, 2.8f, 9, -90, 0, -180, 180, Paint.CAMO);
+        m.tube(x, 0, -0.8f, 8.9f, 2.72f, 2.72f, 2.55f, 2.55f, 3.2f, Paint.CAMO);
+        m.tube(x, 0, 1.2f, 1.9f, 2.82f, 2.82f, 2.82f, 2.82f, 3.2f, Paint.DARK);
+        m.tube(x, 0, 5.0f, 8.4f, 2.82f, 2.82f, 2.72f, 2.72f, 3.2f, Paint.DARK);      // краги
+        for (float y : new float[]{5.5f, 7.4f}) m.tube(x, 0, y, y + 0.45f, 2.92f, 2.92f, 2.9f, 2.9f, 3.2f, Paint.ACCENT);
+        m.blob(x, 9.5f, 0, 2.6f, 1.15f, 2.6f, 4, Paint.DARK);
+        m.box(x + side * 2.85f, 3.3f, 0, 0.25f, 1.2f, 1.3f, Paint.ACCENT);
+    }
+
+    private static void zoneLeg(Mesh m, int side) {
+        m.tube(0, 0, -0.2f, 5.5f, 2.72f, 2.78f, 2.6f, 2.6f, 3, Paint.CAMO);
+        m.tube(0, 0, 5.5f, 10.2f, 2.65f, 2.65f, 2.55f, 2.55f, 3, Paint.CAMO);
+        pouch(m, side * 2.85f, 3.2f, 0, 0.6f, 1.6f, 1.5f, Paint.DARK);
+        m.tube(0, 0, 2.0f, 2.5f, 2.82f, 2.86f, 2.82f, 2.86f, 3, Paint.DARK);
+        m.blob(0, 5.9f, -2.7f, 1.9f, 1.8f, 0.7f, 4, Paint.DARK);
+        m.blob(0, 5.9f, -3.3f, 1.1f, 1.0f, 0.25f, 3, Paint.VISOR);
+        for (float y : new float[]{4.5f, 7.0f}) m.tube(0, 0, y, y + 0.4f, 2.8f, 2.8f, 2.8f, 2.8f, 3, Paint.ACCENT);
+    }
+
+    private static void zoneBoot(Mesh m) {
+        m.tube(0, 0, 7.2f, 11.5f, 2.82f, 2.82f, 2.72f, 2.72f, 3.5f, Paint.ACCENT);
+        m.blob(0, 11.1f, -0.8f, 2.8f, 1.25f, 3.65f, 3.5f, Paint.ACCENT);
+        m.box(0, 12.15f, -0.6f, 2.85f, 0.4f, 3.65f, Paint.DARK);
+        for (int i = 0; i < 4; i++) m.box(0, 7.8f + i * 0.7f, -2.95f, 1.2f, 0.15f, 0.12f, Paint.DARK);
+        m.tube(0, 0, 7.0f, 7.7f, 2.98f, 2.98f, 2.98f, 2.98f, 3.5f, Paint.DARK);
+    }
+
+    /** Дозорный: глубокий капюшон и противогаз с панорамным стеклом. */
+    private static void tunnelHead(Mesh m) {
+        m.grow = 1;
+        m.shell(0, -4, 0, 4.55f, 4.55f, 4.55f, 10, -90, 90, -180, 180, Paint.DARK);      // балаклава
+        m.shell(0, -3.7f, -0.2f, 4.5f, 4.0f, 4.55f, 7, -75, 80, -146, -34, Paint.DARK);  // корпус маски
+        m.lens(4.95f, 5.0f, -137, -43, -4.3f, 1.45f, 0, Paint.GLASS);
+        m.lens(4.93f, 4.98f, -141, -39, -5.85f, 0.2f, 0, Paint.VISOR);
+        m.lens(4.93f, 4.98f, -141, -39, -2.75f, 0.2f, 0, Paint.VISOR);
+        m.box(0, -1.7f, -5.0f, 1.6f, 0.9f, 0.7f, Paint.DARK);
+        m.blob(0, -0.9f, -6.1f, 1.6f, 1.6f, 0.9f, 4, Paint.VISOR);                       // фильтр
+        m.blob(0, -0.9f, -7.0f, 1.05f, 1.05f, 0.18f, 2, Paint.DARK);
+        for (int i = -1; i <= 1; i += 2) {
+            m.blob(i * 2.5f, -1.5f, -4.8f, 0.7f, 0.7f, 0.5f, 2, Paint.VISOR);
+            m.box(i * 4.4f, -3.6f, -2.6f, 0.25f, 0.3f, 1.8f, Paint.ACCENT);
+        }
+        // капюшон с отворотом
+        m.dome(-4.1f, 5.45f, 58, 180, 5, Paint.CAMO);
+        m.dome(-4.1f, 5.55f, 55, 63, 5, Paint.ACCENT);
+    }
+
+    private static void tunnelBody(Mesh m) {
+        m.tube(0, 0, -0.3f, 11.9f, 5.05f, 3.05f, 4.85f, 2.9f, 4, Paint.CAMO);            // штормовка
+        m.tube(0, 0, 10.5f, 14.6f, 4.95f, 3.05f, 5.35f, 3.55f, 4, Paint.CAMO);
+        m.tube(0, 0.3f, -1.3f, 1.3f, 3.2f, 3.0f, 5.1f, 3.8f, 3, Paint.CAMO);             // пелерина капюшона
+        // нагрудные накладки
+        for (int i = -1; i <= 1; i += 2) {
+            m.box(i * 2.15f, 3.6f, -3.35f, 1.8f, 1.9f, 0.4f, Paint.ACCENT);
+            m.box(i * 2.15f, 6.7f, -3.3f, 1.6f, 0.95f, 0.35f, Paint.ACCENT);
+            m.box(i * 3.0f, 1.1f, -3.45f, 0.5f, 1.3f, 0.22f, Paint.DARK);
+            m.box(i * 3.0f, -0.35f, 0, 0.55f, 0.3f, 3.6f, Paint.DARK);
+        }
+        m.box(0, 3.6f, -3.7f, 0.45f, 0.35f, 0.15f, Paint.VISOR);
+        m.box(0, 4.6f, 3.3f, 3.3f, 3.6f, 0.45f, Paint.ACCENT);
+        m.tube(0, 0, 9.4f, 10.8f, 5.15f, 3.4f, 5.15f, 3.4f, 5, Paint.DARK);
+        m.box(0, 10.1f, -3.55f, 1.0f, 0.85f, 0.15f, Paint.VISOR);
+        // фонарь на поясе
+        m.box(-3.7f, 11.2f, -3.95f, 0.7f, 0.2f, 0.7f, Paint.DARK);
+        m.box(-3.7f, 12.2f, -3.95f, 0.5f, 0.8f, 0.5f, Paint.VISOR);
+        m.box(-3.7f, 12.2f, -4.48f, 0.3f, 0.55f, 0.06f, Paint.GLOW);
+        pouch(m, 3.0f, 11.6f, -3.75f, 1.3f, 1.4f, 0.65f, Paint.DARK);
+        pouch(m, 0.5f, 11.4f, -3.65f, 0.9f, 1.15f, 0.55f, Paint.DARK);
+    }
+
+    private static void tunnelArm(Mesh m, int side) {
+        float x = side;
+        m.shell(x, -0.75f, 0, 2.85f, 1.7f, 2.85f, 9, -90, 0, -180, 180, Paint.CAMO);
+        m.tube(x, 0, -0.8f, 8.9f, 2.8f, 2.8f, 2.6f, 2.6f, 3.2f, Paint.CAMO);
+        for (int i = 0; i < 2; i++) // наплечники из покрышки
+            m.shell(x + side * (0.3f + i * 0.2f), -0.1f + i * 1.5f, 0, 3.2f, 2.0f, 3.25f, 4, -90, -5, -180, 180, Paint.DARK);
+        m.tube(x, 0, 5.0f, 8.0f, 2.9f, 2.9f, 2.8f, 2.8f, 4, Paint.VISOR);
+        m.tube(x, 0, 8.1f, 9.1f, 2.85f, 2.85f, 2.85f, 2.85f, 3.2f, Paint.ACCENT);
+        m.blob(x, 9.6f, 0, 2.65f, 1.15f, 2.65f, 4, Paint.DARK);
+    }
+
+    private static void tunnelLeg(Mesh m, int side) {
+        m.tube(0, 0, -0.2f, 5.5f, 2.75f, 2.8f, 2.62f, 2.62f, 3, Paint.CAMO);
+        m.tube(0, 0, 5.5f, 10.2f, 2.68f, 2.68f, 2.58f, 2.58f, 3, Paint.CAMO);
+        pouch(m, side * 2.85f, 3.0f, 0, 0.6f, 1.6f, 1.5f, Paint.DARK);
+        m.blob(0, 5.9f, -2.75f, 1.9f, 1.7f, 0.7f, 4, Paint.ACCENT);
+        for (float y : new float[]{4.6f, 7.0f}) m.tube(0, 0, y, y + 0.4f, 2.82f, 2.82f, 2.82f, 2.82f, 3, Paint.DARK);
+    }
+
+    private static void tunnelBoot(Mesh m) {
+        m.tube(0, 0, 6.8f, 11.5f, 2.85f, 2.85f, 2.72f, 2.72f, 3.5f, Paint.DARK);
+        m.blob(0, 11.1f, -0.8f, 2.8f, 1.3f, 3.7f, 3.5f, Paint.DARK);
+        m.box(0, 12.15f, -0.6f, 2.85f, 0.4f, 3.65f, Paint.DARK);
+        for (int i = 0; i < 4; i++) m.box(0, 7.5f + i * 0.75f, -2.98f, 1.2f, 0.14f, 0.12f, Paint.ACCENT);
+        m.tube(0, 0, 6.6f, 7.3f, 3.0f, 3.0f, 3.0f, 3.0f, 3.5f, Paint.ACCENT);
     }
 
     private static void newBody(Mesh m, ArmorSet s) {
@@ -119,6 +300,14 @@ public final class Designs {
             m.tube(0, 0, 8.6f, 9.8f, 5.9f, 4.2f, 5.9f, 4.2f, 6, Paint.DARK);
             m.box(0, 13, -4, 3, 3.6f, 0.8f, Paint.CAMO);
             m.box(0, 4.5f, 4.8f, 3.6f, 3.8f, 1.2f, Paint.ACCENT);
+            return;
+        }
+        if (s.chest == Chest.ZONE) {
+            zoneBody(m);
+            return;
+        }
+        if (s.chest == Chest.TUNNEL) {
+            tunnelBody(m);
             return;
         }
         if (s.chest == Chest.FIRE) {
@@ -146,9 +335,6 @@ public final class Designs {
         } else if (s.chest == Chest.RAD) {
             m.box(0, 5.8f, -3.42f, 0.35f, 5.8f, 0.12f, Paint.ACCENT);
             for (int i = -1; i <= 1; i += 2) { m.box(i * 5.35f, 6, 0, 0.12f, 6, 0.35f, Paint.ACCENT); m.box(i * 3, -0.45f, 0, 0.35f, 0.15f, 3.3f, Paint.ACCENT); }
-        } else if (s.chest == Chest.ZONE) {
-            plates(m, 4.2f, 2, 9, Paint.ACCENT); mags(m, 3, 7.4f, 1.6f); collar(m, 1.4f);
-            m.tube(0, 0, 10, 11, 5.3f, 3.4f, 5.3f, 3.4f, 5, Paint.DARK);
         } else {
             plates(m, 4.3f, 1.2f, 8.5f, Paint.DARK); shoulders(m); collar(m, 1.8f);
             for (int i = -1; i <= 1; i++) pouch(m, i * 2.8f, 9, -4.2f, 1.2f, 1.6f, 0.9f, Paint.ACCENT);
@@ -183,7 +369,7 @@ public final class Designs {
         m.caps = false;
         Head h = s.head;
         m.grow = 1.16f;
-        if (h == Head.SSH || h == Head.STAHL || h == Head.COMBAT || h == Head.NVG || h == Head.RATNIK || h == Head.RIOT || h == Head.TUNNEL)
+        if (h == Head.COMBAT || h == Head.NVG || h == Head.RATNIK || h == Head.RIOT || h == Head.TUNNEL)
             m.shell(0, -4, 0, 3.62f, 3.62f, 3.62f, 14, -12, 90, -8, 188, Paint.DARK);
         if (h == Head.SSH || h == Head.STAHL || h == Head.COMBAT || h == Head.NVG || h == Head.RATNIK || h == Head.RIOT || h == Head.TUNNEL || h == Head.TANKER)
             m.shell(0, -4, 0, 3.53f, 3.53f, 3.53f, 14, -90, -9, -180, 180, Paint.DARK);
@@ -269,12 +455,13 @@ public final class Designs {
             m.shell(0, -4.6f, 0, 4.8f, 4.2f, 4.9f, 4, 0, 45, 0, 180, Paint.DARK);
             m.box(3, -0.8f, -4.8f, 0.7f, 0.5f, 0.5f, Paint.ACCENT);
         } else if (h == Head.HOOD) {
-            m.dome(-4, 5.5f, 48, 180, Paint.CAMO);
-            m.dome(-4, 5.62f, 46, 53, Paint.ACCENT);
-            m.shell(0, -4, 0, 4.4f, 4.4f, 4.5f, 6, 8, 75, -150, -30, Paint.DARK);
+            m.grow = 1;
+            m.dome(-4, 5.05f, 50, 180, 7, Paint.CAMO);
+            m.dome(-4, 5.12f, 48, 54, 7, Paint.ACCENT);
+            m.shell(0, -4, 0, 4.62f, 4.62f, 4.62f, 12, 10, 75, -145, -35, Paint.CAMO); // лицевая сетка
             if (s.chest == Chest.GHILLIE) {
-                cloak(m, 0, 0.2f, -9.8f, -8.4f, 2.4f, 2.5f, 2, 14, 3);
-                cloak(m, 0, 0.2f, -8.4f, -1, 5.4f, 5.6f, 7, 24, 3.6f);
+                cloak(m, 0, 0.1f, -9.4f, -8.6f, 2.6f, 2.6f, 2, 12, 2.0f, 2);
+                cloak(m, 0, 0, -8.6f, -1.2f, 5.1f, 5.1f, 6, 26, 2.4f, 6);
             }
         } else if (h == Head.RIOT) {
             m.shell(0, -4.6f, 0, 5.1f, 4.9f, 5.2f, 3.5f, -90, -18, -180, 180, Paint.CAMO);
@@ -361,9 +548,9 @@ public final class Designs {
         } else if (c == Chest.CARRIER) {
             m.sx = 1.08f; m.sz = 1.13f; vest(m, s); m.sx = 1; m.sz = 1;
         } else if (c == Chest.GHILLIE) {
-            cloak(m, 0, 0, -0.8f, 1, 6, 3.4f, 3, 34, 4.5f);
-            cloak(m, 0, 0, 1, 10.5f, 4.9f, 3, 9, 30, 3.6f);
-            cloak(m, 0, 7.4f, 0, 9, 4.6f, 2.4f, 8, 18, 4);
+            cloak(m, 0, 0, -0.8f, 1, 5.4f, 3.25f, 3, 34, 3.6f);
+            cloak(m, 0, 0, 1, 10.5f, 5.0f, 3.2f, 9, 30, 3.0f);
+            cloak(m, 0, 0, 7.4f, 11, 4.9f, 3.15f, 3, 26, 3.2f);
         } else if (c == Chest.SUIT) {
             m.out = 0.55f;
             m.box(0, 2.8f, -2.4f, 1.4f, 2.8f, 0.1f, Paint.GLOW);
@@ -513,6 +700,10 @@ public final class Designs {
     public static void arm(Mesh m, ArmorSet s, int side) {
         m.caps = true;
         float x = side;
+        if (s == ArmorSet.ZONE_WANDERER && side > 0) {                        // наручный прибор
+            m.box(x + 3.05f, 6.5f, 0, 0.45f, 1.5f, 1.35f, Paint.VISOR);
+            m.box(x + 3.52f, 6.3f, 0, 0.06f, 0.85f, 0.95f, Paint.GLOW);
+        }
         if (s == ArmorSet.POLICE) {
             m.box(x, -2.5f, 0, 2.1f, 0.22f, 1.1f, Paint.ACCENT);
             m.blob(x - side * 1.2f, -2.8f, 0, 0.3f, 0.2f, 0.3f, 2, Paint.GLOW);
@@ -527,6 +718,14 @@ public final class Designs {
             m.tube(cx, 0, 4.2f, 5.6f, 3.8f * k, 3.9f * k, 3.7f * k, 3.8f * k, 4, Paint.ACCENT);
             m.blob(x + side * 0.5f, 9.7f, 0, 2.7f, 1.4f, 2.8f, 4, Paint.DARK);
             if (s.chest == Chest.JUGG) m.box(cx + side * 3.8f, 0.5f, 0, 0.9f, 2.6f, 3, Paint.ACCENT);
+            return;
+        }
+        if (s.chest == Chest.ZONE) {
+            zoneArm(m, side);
+            return;
+        }
+        if (s.chest == Chest.TUNNEL) {
+            tunnelArm(m, side);
             return;
         }
         if (sealed(s)) {
@@ -577,6 +776,8 @@ public final class Designs {
             if (s.chest == Chest.JUGG) pouch(m, side * 4.8f, 3, 0, 1.1f, 2.4f, 2.2f, Paint.CAMO);
             return;
         }
+        if (s.chest == Chest.TUNNEL) { tunnelLeg(m, side); return; }
+        if (s.chest == Chest.ZONE) { zoneLeg(m, side); return; }
         if (sealed(s)) { m.tube(0, 0, -0.2f, 10, 3, 3.05f, 2.85f, 2.95f, 3, Paint.CAMO); if (s.chest == Chest.RAD) m.box(side * 3, 5, 0, 0.12f, 5, 0.35f, Paint.ACCENT); return; }
         m.tube(0, 0, -0.2f, 5.5f, 2.7f, 2.75f, 2.6f, 2.6f, 3, Paint.CAMO);
         m.tube(0, 0, 5.5f, 10.2f, 2.65f, 2.65f, 2.55f, 2.55f, 3, Paint.CAMO);
@@ -609,6 +810,8 @@ public final class Designs {
     public static void boot(Mesh m, ArmorSet s) {
         m.caps = true;
         boolean suit = s.chest == Chest.SUIT;
+        if (s.chest == Chest.TUNNEL) { tunnelBoot(m); return; }
+        if (s.chest == Chest.ZONE) { zoneBoot(m); return; }
         if (sealed(s)) {
             m.tube(0, 0, 7.6f, 11.4f, 3, 3.1f, 2.9f, 3, 4, s.chest == Chest.RAD ? Paint.CAMO : Paint.DARK);
             m.blob(0, 11.1f, -0.9f, 2.9f, 1.4f, 3.9f, 4, s.chest == Chest.RAD ? Paint.CAMO : Paint.DARK);
@@ -644,15 +847,24 @@ public final class Designs {
         m.tube(0, 0, y - 0.35f, y + 0.35f, rx - 0.2f, rz - 0.2f, rx - 0.2f, rz - 0.2f, 4, Paint.ACCENT);
     }
 
-    /** Слои лоскутов по кругу; лицо остаётся открытым. */
+    /** Слои лоскутов по кругу; лицо остаётся открытым, на спине лоскуты прижаты. */
     private static void cloak(Mesh m, float cx, float cz, float y0, float y1, float rx, float rz, int rows, int per, float len) {
+        cloak(m, cx, cz, y0, y1, rx, rz, rows, per, len, 2);
+    }
+
+    /** n: 2 = круглое сечение, больше = по форме кубической головы. */
+    private static void cloak(Mesh m, float cx, float cz, float y0, float y1, float rx, float rz, int rows, int per, float len, float n) {
         for (int r = 0; r < rows; r++) for (int i = 0; i < per; i++) {
             int h = (r * 31 + i * 17) % 23;
             double a = Math.PI * 2 * (i + (r % 2) * 0.5f + h / 60f) / per;
             float dx = (float) Math.cos(a), dz = (float) Math.sin(a);
+            float px = (float) (Math.signum(dx) * Math.pow(Math.abs(dx), 2 / n));
+            float pz = (float) (Math.signum(dz) * Math.pow(Math.abs(dz), 2 / n));
             float y = y0 + (y1 - y0) * r / rows + h / 30f;
-            if (rx > 5 && rx < 5.5f && y > -9 && dz < -0.55f) continue;
-            m.leaf(cx + dx * rx, y, cz + dz * rz, dx, dz, len * (0.6f + h / 30f), 0.25f + (h % 5) * 0.07f, (h - 11) / 30f,
+            if (n > 2 && y > -8.4f && dz < -0.5f) continue;
+            boolean rear = dz > 0.35f;
+            m.leaf(cx + px * rx, y, cz + pz * rz * (rear ? 1.02f : 1), dx, rear ? dz * 0.3f : dz,
+                    len * (0.6f + h / 30f) * (rear ? 0.75f : 1), 0.25f + (h % 5) * 0.07f, (h - 11) / (rear ? 90f : 30f),
                     h % 4 == 0 ? Paint.ACCENT : Paint.CAMO);
         }
     }

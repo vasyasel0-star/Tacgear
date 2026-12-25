@@ -16,8 +16,16 @@ public final class ModClientEvents {
     static final KeyMapping GOGGLES_KEY =
             new KeyMapping("key.tacgear.goggles", InputConstants.KEY_G, "key.categories.tacgear");
 
+    static final KeyMapping LAMP_KEY =
+            new KeyMapping("key.tacgear.lamp", InputConstants.KEY_H, "key.categories.tacgear");
+
+    static final KeyMapping WRIST_KEY =
+            new KeyMapping("key.tacgear.wrist", InputConstants.KEY_V, "key.categories.tacgear");
+
     @SubscribeEvent
     public static void keys(RegisterKeyMappingsEvent event) {
+        event.register(LAMP_KEY);
+        event.register(WRIST_KEY);
         event.register(GOGGLES_KEY);
     }
 

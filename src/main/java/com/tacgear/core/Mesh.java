@@ -14,10 +14,15 @@ public final class Mesh {
 
     private final float[][] quad = new float[4][];
     private int count;
+    /** Доля от полной детализации. */
+    public float lod = 0.75f;
+    private int detail(int full, int min) { return Math.max(min, Math.round(full * lod)); }
     /** Отодвигает детали снаряжения от тела вперёд и назад. */
     public float out;
     /** Увеличивает головные уборы, чтобы углы головы не пробивали их. */
     public float grow = 1;
+    /** Детали цвета GLOW без свечения: мех, верёвка. */
+    public boolean matte;
     /** Стекло рисуется отдельным полупрозрачным проходом. */
     public boolean glassPass;
     /** Закрывает торцы труб, чтобы в броне не было дыр. */
@@ -55,7 +60,7 @@ public final class Mesh {
                 u = 0.76f + q[6] * 0.22f;
                 v = (paint.ordinal() - 1) * 0.25f + 0.01f + q[7] * 0.23f;
             }
-            sink.vertex(q[0], q[1], q[2], u, v, q[3], q[4], q[5], paint == Paint.GLOW);
+            sink.vertex(q[0], q[1], q[2], u, v, q[3], q[4], q[5], paint == Paint.GLOW && !matte);
         }
     }
     /**
@@ -65,7 +70,7 @@ public final class Mesh {
     public void shell(float cx, float cy, float cz, float rx, float ry, float rz, float n,
                       float lat0, float lat1, float lon0, float lon1, Paint paint) {
         float size = Math.max(rx, Math.max(ry, rz));
-        int lats = size > 2 ? 8 : size > 0.6f ? 4 : 2, lons = size > 2 ? 16 : size > 0.6f ? 8 : 6;
+        int lats = size > 2 ? detail(8, 4) : size > 0.6f ? detail(4, 2) : 2, lons = size > 2 ? detail(16, 8) : size > 0.6f ? detail(8, 6) : 4;
         int a = Math.max(2, (int) Math.ceil(Math.abs(lat1 - lat0) / 180 * lats));
         int b = Math.max(3, (int) Math.ceil(Math.abs(lon1 - lon0) / 360 * lons));
         for (int i = 0; i < a; i++) for (int j = 0; j < b; j++) {
@@ -129,7 +134,7 @@ public final class Mesh {
     /** Труба со скруглённым сечением; на камуфляже появляются складки ткани. */
     public void tube(float cx, float cz, float y0, float y1, float rx0, float rz0, float rx1, float rz1, float n, Paint paint) {
         float size = Math.max(Math.max(rx0, rz0), Math.max(rx1, rz1));
-        int seg = size > 3 ? 24 : size > 1 ? 16 : 6;
+        int seg = size > 3 ? detail(24, 12) : size > 1 ? detail(16, 8) : 4;
         if (caps && y1 - y0 > 0.1f && n >= 3 && n < 8) n = 9;
         int rows = Math.max(1, (int) Math.ceil(Math.abs(y1 - y0) / 3f));
         for (int i = 0; i < rows; i++) for (int j = 0; j < seg; j++) {
@@ -161,21 +166,26 @@ public final class Mesh {
 
     /** Замкнутая оболочка вокруг головы: a0..a1 = угол от направления взгляда. Капюшон и стекло стыкуются без щелей. */
     public void dome(float cy, float r, float a0, float a1, Paint paint) {
-        int rows = Math.max(1, (int) Math.ceil(Math.abs(a1 - a0) / 20)), cols = 24;
+        dome(cy, r, a0, a1, 4, paint);
+    }
+
+    /** n = прямоугольность: чем больше, тем плотнее оболочка облегает кубическую голову. */
+    public void dome(float cy, float r, float a0, float a1, int n, Paint paint) {
+        int rows = Math.max(1, (int) Math.ceil(Math.abs(a1 - a0) / 20)), cols = detail(24, 12);
         for (int i = 0; i < rows; i++) for (int j = 0; j < cols; j++) {
             int[][] q = {{i, j}, {i + 1, j}, {i + 1, j + 1}, {i, j + 1}};
             for (int[] k : q) {
                 double t = Math.toRadians(a0 + (a1 - a0) * k[0] / rows), f = Math.PI * 2 * k[1] / cols;
                 float x = (float) (Math.sin(t) * Math.cos(f)), y = (float) (Math.sin(t) * Math.sin(f)), z = (float) -Math.cos(t);
-                float len = (float) Math.pow(x * x * x * x + y * y * y * y + z * z * z * z, 0.25);
-                put(new float[]{x / len * r, cy + y / len * r, z / len * r, x * x * x, y * y * y, z * z * z}, (float) k[1] / cols, (float) k[0] / rows, paint);
+                float len = (float) Math.pow(Math.pow(Math.abs(x), n) + Math.pow(Math.abs(y), n) + Math.pow(Math.abs(z), n), 1.0 / n);
+                put(new float[]{x / len * r, cy + y / len * r, z / len * r, pow(x, n - 1), pow(y, n - 1), pow(z, n - 1)}, (float) k[1] / cols, (float) k[0] / rows, paint);
             }
         }
     }
 
     /** Изогнутая линза или оправа по дуге вокруг головы; -90 градусов = прямо перед лицом. */
     public void lens(float rx, float rz, float a0, float a1, float y, float half, float notch, Paint paint) {
-        int seg = 12;
+        int seg = detail(12, 6);
         for (int j = 0; j < seg; j++) for (int i = 0; i < 2; i++) {
             int[][] q = {{i, j}, {i + 1, j}, {i + 1, j + 1}, {i, j + 1}};
             for (int[] k : q) {

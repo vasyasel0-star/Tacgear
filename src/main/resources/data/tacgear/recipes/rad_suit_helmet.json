@@ -1,1 +1,1 @@
-{"type": "minecraft:crafting_shaped", "pattern": ["IDI", "I I"], "key": {"I": {"item": "minecraft:iron_ingot"}, "D": {"item": "minecraft:slime_ball"}}, "result": {"item": "tacgear:rad_suit_helmet"}}
+{"type": "minecraft:crafting_shaped", "pattern": ["IHI", "SGS"], "key": {"I": {"item": "minecraft:iron_ingot"}, "H": {"item": "tacgear:headlamp"}, "S": {"item": "minecraft:slime_ball"}, "G": {"item": "minecraft:glass_pane"}}, "result": {"item": "tacgear:rad_suit_helmet"}}

@@ -21,9 +21,11 @@ public final class Network {
     private Network() {}
 
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(TacGear.ID, "main"), () -> "2", "2"::equals, "2"::equals);
+            new ResourceLocation(TacGear.ID, "main"), () -> "3", "3"::equals, "3"::equals);
 
     private record ToggleGoggles() {}
+
+    private record ToggleLamp() {}
 
     /** Клик по слоту спины. Стак из пакета учитывается только в креативе. */
     private record ClickBack(ItemStack creativeCarried) {}
@@ -33,6 +35,10 @@ public final class Network {
     private record SetStyle(int slot, String camo, int shape) {}
 
     static void register() {
+        CHANNEL.registerMessage(4, ToggleLamp.class, (msg, buf) -> {}, buf -> new ToggleLamp(), (msg, context) -> {
+            context.get().enqueueWork(() -> lamp(context.get().getSender()));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(2, ClickBack.class, (msg, buf) -> buf.writeItem(msg.creativeCarried()),
                 buf -> new ClickBack(buf.readItem()), (msg, context) -> {
             context.get().enqueueWork(() -> clickBack(context.get().getSender(), msg));
@@ -62,6 +68,19 @@ public final class Network {
 
     public static void toggleGoggles() {
         CHANNEL.sendToServer(new ToggleGoggles());
+    }
+
+    public static void toggleLamp() {
+        CHANNEL.sendToServer(new ToggleLamp());
+    }
+
+    private static void lamp(ServerPlayer player) {
+        if (player == null) return;
+        ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
+        if (!(head.getItem() instanceof TacArmorItem item) || !Designs.hasLamp(item.set)) return;
+        boolean on = !head.getOrCreateTag().getBoolean(TacArmorItem.LAMP_TAG);
+        head.getOrCreateTag().putBoolean(TacArmorItem.LAMP_TAG, on);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.LEVER_CLICK, SoundSource.PLAYERS, 0.5f, on ? 1.6f : 1.2f);
     }
 
     public static void setStyle(int slot, String camo, int shape) {

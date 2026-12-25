@@ -40,6 +40,9 @@ public final class ClientEvents {
         if (entity instanceof Player && model instanceof HumanoidModel<?> humanoid && GoggleState.moving(entity)) {
             humanoid.rightArmPose = ArmPoses.ADJUST;
         }
+        if (model instanceof HumanoidModel<?> humanoid && WristDevice.raised(entity)) {
+            humanoid.leftArmPose = ArmPoses.WRIST;
+        }
     }
 
     @SubscribeEvent
@@ -51,15 +54,34 @@ public final class ClientEvents {
             if (GoggleState.hasThermalHelmet(mc.player)) Network.toggleGoggles();
             else mc.player.displayClientMessage(Component.translatable("message.tacgear.no_goggles"), true);
         }
+        while (ModClientEvents.LAMP_KEY.consumeClick()) {
+            if (mc.player == null) continue;
+            if (mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).getItem() instanceof com.tacgear.TacArmorItem item
+                    && com.tacgear.core.Designs.hasLamp(item.set)) Network.toggleLamp();
+            else mc.player.displayClientMessage(Component.translatable("message.tacgear.no_lamp"), true);
+        }
+        while (ModClientEvents.WRIST_KEY.consumeClick()) {
+            if (mc.player != null) WristDevice.toggle(mc);
+        }
         Thermal.tick();
+        Breathing.tick(mc);
+        WristDevice.tick(mc);
     }
 
     @SubscribeEvent
     public static void overlay(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !mc.options.getCameraType().isFirstPerson()) return;
+        if (mc.player == null || mc.options.hideGui || !mc.options.getCameraType().isFirstPerson()) return;
         GuiGraphics g = event.getGuiGraphics();
         int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
+        GearClient.overlay(g, w, h, event.getPartialTick());
+        Breathing.overlay(g, w, h);
+        WristDevice.overlay(g, mc, w, h, event.getPartialTick());
+        if (mc.player.isUsingItem() && mc.player.getUseItem().getItem() instanceof com.tacgear.MedkitItem) {
+            int done = 80 * (com.tacgear.MedkitItem.USE_TICKS - mc.player.getUseItemRemainingTicks()) / com.tacgear.MedkitItem.USE_TICKS;
+            g.fill(w / 2 - 41, h / 2 + 19, w / 2 + 41, h / 2 + 24, 0xA0000000);
+            g.fill(w / 2 - 40, h / 2 + 20, w / 2 - 40 + done, h / 2 + 23, 0xFFE05050);
+        }
         float p = GoggleState.progress(mc.player);
         if (p > 0 && p < 1) {
             // окуляры опускаются на глаза (или поднимаются)
@@ -70,6 +92,7 @@ public final class ClientEvents {
         } else if (p >= 1) {
             // затемнение по краям окуляра и строки развёртки
             float rx = w * 0.56f, ry = h * 0.66f;
+            g.drawManaged(() -> {
             for (int y = 0; y < h; y += 2) {
                 float dy = (y + 1 - h / 2f) / ry;
                 int edge = (int) (w / 2f - rx * Math.sqrt(Math.max(0, 1 - dy * dy)));
@@ -79,6 +102,7 @@ public final class ClientEvents {
                 }
                 if (y % 4 == 0) g.fill(0, y, w, y + 1, 0x18000000);
             }
+            });
             g.drawString(mc.font, "THERMAL", 8, 8, 0xFF7CFF7C);
         }
     }

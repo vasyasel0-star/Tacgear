@@ -28,8 +28,12 @@ public class MeshArmorModel extends HumanoidModel<LivingEntity> {
     private final ResourceLocation texture;
     /** 0 = очки/ПНВ подняты, 1 = опущены на глаза. */
     public float gear;
+    /** Фонарь на шлеме включён. */
+    public boolean lamp;
     /** Носитель светится в тепловизоре. */
     public boolean hot;
+    /** Носитель далеко: рисуется упрощённая форма. */
+    public boolean far;
 
     private MeshArmorModel(ModelPart root, ArmorSet set, EquipmentSlot slot) {
         super(root);
@@ -70,6 +74,10 @@ public class MeshArmorModel extends HumanoidModel<LivingEntity> {
             case HEAD -> {
                 p.draw(head, "head", m -> Designs.head(m, set));
                 if (Designs.hasThermal(set) && head.visible) drawGear(p);
+                if (Designs.hasLamp(set)) {
+                    boolean on = lamp;
+                    p.draw(head, on ? "lamp_on" : "lamp", m -> Designs.lamp(m, set, on));
+                }
             }
             case CHEST -> {
                 p.draw(body, "body", m -> Designs.body(m, set));
@@ -122,7 +130,7 @@ public class MeshArmorModel extends HumanoidModel<LivingEntity> {
         }
 
         void emit(String name, Consumer<Mesh> design) {
-            float[] data = Geometry.get(set.id() + ":" + name, glass, design);
+            float[] data = Geometry.get(set.id() + ":" + name, glass, far, design);
             MeshRender.emit(data, pose, buffer, light, overlay, r, g, b, a);
         }
 

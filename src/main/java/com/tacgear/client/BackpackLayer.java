@@ -4,7 +4,9 @@ import com.tacgear.BackpackItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.tacgear.TacArmorItem;
 import com.tacgear.TacGear;
+import com.tacgear.core.ArmorSet;
 import com.tacgear.core.Designs;
+import com.tacgear.core.Geometry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -45,6 +47,12 @@ public class BackpackLayer<T extends LivingEntity, M extends HumanoidModel<T>> e
         if (Thermal.active() && entity != Minecraft.getInstance().player) {
             MeshRender.emit(data, pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(Thermal.WHITE)),
                     0xF000F0, OverlayTexture.NO_OVERLAY, 1, 1, 1, 0.8f);
+        }
+        if (chest.getItem() instanceof TacArmorItem item && item.set.chest == ArmorSet.Chest.GHILLIE) {
+            float[] cover = Geometry.get("cover:" + depth, false, m -> Designs.packCover(m, depth));
+            MeshRender.emit(cover, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(
+                            new ResourceLocation(TacGear.ID, "textures/armor/" + item.set.id() + ".png"))), light,
+                    LivingEntityRenderer.getOverlayCoords(entity, 0), 1, 1, 1, 1);
         }
         pose.popPose();
     }
