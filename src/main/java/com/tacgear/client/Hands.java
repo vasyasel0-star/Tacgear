@@ -94,13 +94,4 @@ final class Hands {
         part.loadPose(old);
         part.visible = visible;
     }
-    private static void part(ModelPart part, PoseStack pose, VertexConsumer buffer, int light) {
-        PartPose old = part.storePose();
-        boolean visible = part.visible;
-        part.loadPose(PartPose.ZERO);
-        part.visible = true;
-        part.render(pose, buffer, light, OverlayTexture.NO_OVERLAY);
-        part.loadPose(old);
-        part.visible = visible;
-    }
 }
