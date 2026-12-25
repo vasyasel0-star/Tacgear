@@ -18,25 +18,25 @@ import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Кнопка возле персонажа, открывающая слот рюкзака. */
+/** Дополнительный слот рюкзака возле персонажа. */
 @Mod.EventBusSubscriber(modid = TacGear.ID, value = Dist.CLIENT)
 public final class BackSlot {
     private BackSlot() {}
 
-    private static boolean open, swallowRelease;
+    private static boolean swallowRelease;
 
     public static void receive(int id, ItemStack bag) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && mc.level.getEntity(id) instanceof Player player) Back.set(player, bag);
     }
 
-    /** {x кнопки, y кнопки, x слота, y слота} или null, если на экране их быть не должно. */
+    /** {x, y} слота или null, если на экране его быть не должно. */
     private static int[] layout(Screen screen) {
         if (Minecraft.getInstance().player == null || Minecraft.getInstance().player.isSpectator()) return null;
         if (screen instanceof InventoryScreen s)
-            return new int[]{s.getGuiLeft() + 79, s.getGuiTop() + 46, s.getGuiLeft() + 77, s.getGuiTop() + 25};
+            return new int[]{s.getGuiLeft() + 76, s.getGuiTop() + 43}; // над слотом щита
         if (screen instanceof CreativeModeInventoryScreen s && s.isInventoryOpen())
-            return new int[]{s.getGuiLeft() + 128, s.getGuiTop() + 21, s.getGuiLeft() + 144, s.getGuiTop() + 18};
+            return new int[]{s.getGuiLeft() + 126, s.getGuiTop() + 19}; // напротив слота щита
         return null;
     }
 
@@ -51,15 +51,13 @@ public final class BackSlot {
         GuiGraphics g = event.getGuiGraphics();
         Minecraft mc = Minecraft.getInstance();
         int mx = event.getMouseX(), my = event.getMouseY();
-        g.fill(p[0], p[1], p[0] + 14, p[1] + 14, inside(mx, my, p[0], p[1], 14) ? 0xFF7A9A6A : 0xFF4A4A4A);
-        g.renderItem(new ItemStack(TacGear.BACKPACK.get()), p[0] - 1, p[1] - 1);
-        if (!open) return;
-        g.fill(p[2], p[3], p[2] + 18, p[3] + 18, 0xFF373737);
-        g.fill(p[2] + 1, p[3] + 1, p[2] + 17, p[3] + 17, inside(mx, my, p[2], p[3], 18) ? 0xFFC5C5C5 : 0xFF8B8B8B);
+        g.fill(p[0], p[1], p[0] + 18, p[1] + 18, 0xFF373737);
+        g.fill(p[0] + 1, p[1] + 1, p[0] + 18, p[1] + 18, 0xFFFFFFFF);
+        g.fill(p[0] + 1, p[1] + 1, p[0] + 17, p[1] + 17, inside(mx, my, p[0], p[1], 18) ? 0xFFC5C5C5 : 0xFF8B8B8B);
         ItemStack bag = Back.get(mc.player);
-        g.renderItem(bag, p[2] + 1, p[3] + 1);
+        g.renderItem(bag, p[0] + 1, p[1] + 1);
         boolean empty = ((AbstractContainerScreen<?>) event.getScreen()).getMenu().getCarried().isEmpty();
-        if (empty && inside(mx, my, p[2], p[3], 18)) {
+        if (empty && inside(mx, my, p[0], p[1], 18)) {
             if (bag.isEmpty()) g.renderTooltip(mc.font, Component.translatable("gui.tacgear.back_slot"), mx, my);
             else g.renderTooltip(mc.font, bag, mx, my);
         }
@@ -70,13 +68,8 @@ public final class BackSlot {
         int[] p = layout(event.getScreen());
         if (p == null) return;
         double mx = event.getMouseX(), my = event.getMouseY();
-        if (inside(mx, my, p[0], p[1], 14)) {
-            open = !open;
-        } else if (open && inside(mx, my, p[2], p[3], 18)) {
-            swap((AbstractContainerScreen<?>) event.getScreen());
-        } else {
-            return;
-        }
+        if (!inside(mx, my, p[0], p[1], 18)) return;
+        swap((AbstractContainerScreen<?>) event.getScreen());
         swallowRelease = true;
         event.setCanceled(true);
     }
