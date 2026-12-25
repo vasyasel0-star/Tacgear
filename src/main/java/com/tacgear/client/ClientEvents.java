@@ -66,7 +66,6 @@ public final class ClientEvents {
         Thermal.tick();
         Breathing.tick(mc);
         WristDevice.tick(mc);
-        GearClient.tick(mc);
         LighterRender.tick(mc);
     }
 

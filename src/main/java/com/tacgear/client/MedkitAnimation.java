@@ -15,12 +15,9 @@ public final class MedkitAnimation {
     private MedkitAnimation() {}
 
     public static final IClientItemExtensions EXTENSIONS = new IClientItemExtensions() {
-        private MedkitRenderer renderer;
-
         @Override
         public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-            if (renderer == null) renderer = new MedkitRenderer();
-            return renderer;
+            return MedkitRenderer.EXTENSIONS.getCustomRenderer();
         }
 
         @Override
