@@ -27,6 +27,11 @@ public final class ModClientEvents {
     }
 
     @SubscribeEvent
+    public static void tooltips(net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent event) {
+        event.register(com.tacgear.BagTooltip.class, ClientBagTooltip::new);
+    }
+
+    @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(ArmPoses::init);
     }

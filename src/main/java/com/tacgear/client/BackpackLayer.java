@@ -19,7 +19,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** Рюкзак из слота Curios: прижимается к нагруднику и носит выбранный стиль. */
+/** Рюкзак из слота спины: прижимается к нагруднику и носит выбранный стиль. */
 public class BackpackLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
     public BackpackLayer(RenderLayerParent<T, M> parent) {
         super(parent);
@@ -28,8 +28,8 @@ public class BackpackLayer<T extends LivingEntity, M extends HumanoidModel<T>> e
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity, float limbSwing, float limbSwingAmount,
                        float partialTick, float age, float headYaw, float headPitch) {
-        if (!(entity instanceof Player) || entity.isInvisible()) return;
-        ItemStack bag = Curios.backpack(entity);
+        if (!(entity instanceof Player player) || entity.isInvisible()) return;
+        ItemStack bag = com.tacgear.Back.get(player);
         if (bag.isEmpty()) return;
 
         ItemStack chest = entity.getItemBySlot(EquipmentSlot.CHEST);

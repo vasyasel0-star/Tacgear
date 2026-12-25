@@ -124,6 +124,10 @@
  "item.tacgear.police_chestplate": "US police: chestplate",
  "item.tacgear.police_leggings": "US police: leggings",
  "item.tacgear.police_boots": "US police: boots",
+ "item.tacgear.firefighter_helmet": "Firefighter Gear: Helmet",
+ "item.tacgear.firefighter_chestplate": "Firefighter Gear: Coat",
+ "item.tacgear.firefighter_leggings": "Firefighter Gear: Pants",
+ "item.tacgear.firefighter_boots": "Firefighter Gear: Boots",
  "item.tacgear.backpack": "Tactical Backpack",
  "key.tacgear.goggles": "Goggles / thermal",
  "key.categories.tacgear": "Tactical Gear",
@@ -132,7 +136,6 @@
  "tooltip.tacgear.heavy": "Full set: slowness",
  "block.tacgear.backpack": "Tactical Backpack",
  "tooltip.tacgear.backpack": "Use to open, sneak-use to place",
- "gui.tacgear.shape.0": "Tactical",
- "gui.tacgear.shape.1": "Assault",
- "gui.tacgear.shape.2": "Raid"
+ "gui.tacgear.back_slot": "Backpack slot",
+ "gui.tacgear.pick_style": "Pick a backpack style"
 }

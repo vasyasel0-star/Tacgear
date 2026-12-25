@@ -1,12 +1,10 @@
 package com.tacgear.client;
 
 import com.tacgear.BackpackItem;
-import com.tacgear.Network;
 import com.tacgear.TacGear;
 import com.tacgear.core.ArmorSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -17,52 +15,54 @@ import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** «+» на иконке рюкзака, как в Bedrock: открывает список стилей. */
+/** «+» на рюкзаке в списке креатива: выбранный стиль берётся на курсор. */
 @Mod.EventBusSubscriber(modid = TacGear.ID, value = Dist.CLIENT)
 public final class StylePicker {
     private StylePicker() {}
 
     private static final int COLS = 8, CELL = 18;
     private static final int ROWS = (ArmorSet.values().length + COLS - 1) / COLS;
-    private static final int W = COLS * CELL + 8, H = ROWS * CELL + 26;
+    private static final int W = COLS * CELL + 8, H = ROWS * CELL + 24;
 
-    /** Рюкзак, для которого открыт список, или null. */
-    private static ItemStack target;
+    private static boolean open;
     private static int x, y;
     private static boolean swallowRelease;
 
+    /** Только предмет из списка креатива, не из инвентаря игрока. */
+    private static boolean hasPlus(Slot slot) {
+        return slot.isActive() && !(slot.container instanceof Inventory) && slot.getItem().getItem() instanceof BackpackItem;
+    }
+
     @SubscribeEvent
     public static void render(ScreenEvent.Render.Post event) {
-        if (!(event.getScreen() instanceof AbstractContainerScreen<?> screen)) return;
+        if (!(event.getScreen() instanceof CreativeModeInventoryScreen screen)) return;
         GuiGraphics g = event.getGuiGraphics();
         Minecraft mc = Minecraft.getInstance();
         g.pose().pushPose();
         g.pose().translate(0, 0, 300);
-        for (Slot slot : screen.getMenu().slots) {
-            if (!slot.isActive() || !(slot.getItem().getItem() instanceof BackpackItem)) continue;
-            int sx = screen.getGuiLeft() + slot.x + 9, sy = screen.getGuiTop() + slot.y - 1;
-            g.fill(sx, sy, sx + 8, sy + 8, 0xE0202020);
-            g.fill(sx + 1, sy + 3, sx + 7, sy + 5, 0xFFFFFFFF);
-            g.fill(sx + 3, sy + 1, sx + 5, sy + 7, 0xFFFFFFFF);
-        }
-        if (target != null) {
-            int mx = event.getMouseX(), my = event.getMouseY();
-            g.pose().translate(0, 0, 100);
-            g.fill(x, y, x + W, y + H, 0xF0101010);
-            for (int i = 0; i < BackpackItem.SHAPES; i++) {
-                int bx = x + 4 + i * 48;
-                g.fill(bx, y + 4, bx + 46, y + 18, i == BackpackItem.shape(target) ? 0xFF4A7A3A : 0xFF404040);
-                g.drawCenteredString(mc.font, Component.translatable("gui.tacgear.shape." + i), bx + 23, y + 7, 0xFFFFFF);
+        if (!open) {
+            for (Slot slot : screen.getMenu().slots) {
+                if (!hasPlus(slot)) continue;
+                int sx = screen.getGuiLeft() + slot.x + 9, sy = screen.getGuiTop() + slot.y - 1;
+                g.fill(sx, sy, sx + 8, sy + 8, 0xE0202020);
+                g.fill(sx + 1, sy + 3, sx + 7, sy + 5, 0xFFFFFFFF);
+                g.fill(sx + 3, sy + 1, sx + 5, sy + 7, 0xFFFFFFFF);
             }
+        } else {
+            int mx = event.getMouseX(), my = event.getMouseY();
+            x = (screen.width - W) / 2;
+            y = (screen.height - H) / 2;
+            g.pose().translate(0, 0, 100);
+            g.fill(0, 0, screen.width, screen.height, 0x90000000);
+            g.fill(x, y, x + W, y + H, 0xF0101010);
+            g.drawCenteredString(mc.font, Component.translatable("gui.tacgear.pick_style"), x + W / 2, y + 7, 0xFFFFFF);
             Component tip = null;
             ArmorSet[] sets = ArmorSet.values();
             for (int i = 0; i < sets.length; i++) {
-                int cx = x + 4 + i % COLS * CELL, cy = y + 22 + i / COLS * CELL;
+                int cx = x + 4 + i % COLS * CELL, cy = y + 20 + i / COLS * CELL;
                 boolean hover = mx >= cx && mx < cx + CELL && my >= cy && my < cy + CELL;
-                if (hover || sets[i].id().equals(BackpackItem.camo(target))) g.fill(cx, cy, cx + CELL, cy + CELL, 0x60FFFFFF);
-                ItemStack icon = new ItemStack(TacGear.BACKPACK.get());
-                BackpackItem.setStyle(icon, sets[i].id(), BackpackItem.shape(target));
-                g.renderItem(icon, cx + 1, cy + 1);
+                if (hover) g.fill(cx, cy, cx + CELL, cy + CELL, 0x60FFFFFF);
+                g.renderItem(styled(sets[i]), cx + 1, cy + 1);
                 if (hover) tip = Component.translatable("item.tacgear." + sets[i].id() + "_chestplate");
             }
             if (tip != null) {
@@ -73,33 +73,34 @@ public final class StylePicker {
         g.pose().popPose();
     }
 
+    private static ItemStack styled(ArmorSet set) {
+        ItemStack stack = new ItemStack(TacGear.BACKPACK.get());
+        BackpackItem.setStyle(stack, set.id(), 0);
+        return stack;
+    }
+
     @SubscribeEvent
     public static void click(ScreenEvent.MouseButtonPressed.Pre event) {
-        if (!(event.getScreen() instanceof AbstractContainerScreen<?> screen)) return;
+        if (!(event.getScreen() instanceof CreativeModeInventoryScreen screen)) return;
         double mx = event.getMouseX(), my = event.getMouseY();
-        if (target != null) {
-            if (mx >= x && mx < x + W && my >= y && my < y + H) {
-                int col = (int) (mx - x - 4) / CELL, row = (int) Math.floor((my - y - 22) / CELL);
-                if (my >= y + 4 && my < y + 18) {
-                    int shape = (int) (mx - x - 4) / 48;
-                    if (shape >= 0 && shape < BackpackItem.SHAPES) apply(screen, BackpackItem.camo(target), shape, false);
-                } else if (row >= 0 && col >= 0 && col < COLS && row * COLS + col < ArmorSet.values().length) {
-                    apply(screen, ArmorSet.values()[row * COLS + col].id(), BackpackItem.shape(target), true);
-                }
-            } else {
-                target = null;
+        if (open) {
+            int col = (int) Math.floor((mx - x - 4) / CELL), row = (int) Math.floor((my - y - 20) / CELL);
+            int i = row * COLS + col;
+            if (row >= 0 && col >= 0 && col < COLS && i < ArmorSet.values().length) {
+                screen.getMenu().setCarried(styled(ArmorSet.values()[i]));
+                open = false;
+            } else if (mx < x || mx >= x + W || my < y || my >= y + H) {
+                open = false;
             }
             swallow(event);
             return;
         }
         if (event.getButton() != 0 || !screen.getMenu().getCarried().isEmpty()) return;
         for (Slot slot : screen.getMenu().slots) {
-            if (!slot.isActive() || !(slot.getItem().getItem() instanceof BackpackItem)) continue;
+            if (!hasPlus(slot)) continue;
             int sx = screen.getGuiLeft() + slot.x + 9, sy = screen.getGuiTop() + slot.y - 1;
             if (mx >= sx && mx < sx + 8 && my >= sy && my < sy + 8) {
-                target = slot.getItem();
-                x = Math.max(0, Math.min(sx, screen.width - W));
-                y = Math.max(0, Math.min(sy + 9, screen.height - H));
+                open = true;
                 swallow(event);
                 return;
             }
@@ -109,31 +110,6 @@ public final class StylePicker {
     private static void swallow(ScreenEvent.MouseButtonPressed.Pre event) {
         swallowRelease = true;
         event.setCanceled(true);
-    }
-
-    /** Свой рюкзак меняется на сервере; рюкзак из списка креатива берётся на курсор. */
-    private static void apply(AbstractContainerScreen<?> screen, String camo, int shape, boolean done) {
-        Inventory inventory = Minecraft.getInstance().player.getInventory();
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            if (inventory.getItem(i) == target) {
-                Network.setStyle(i, camo, shape);
-                BackpackItem.setStyle(target, camo, shape);
-                if (done) target = null;
-                return;
-            }
-        }
-        if (screen instanceof CreativeModeInventoryScreen) {
-            ItemStack copy = target.copy();
-            BackpackItem.setStyle(copy, camo, shape);
-            if (done) {
-                screen.getMenu().setCarried(copy);
-                target = null;
-            } else {
-                target = copy;
-            }
-        } else {
-            target = null;
-        }
     }
 
     @SubscribeEvent
@@ -146,7 +122,7 @@ public final class StylePicker {
 
     @SubscribeEvent
     public static void close(ScreenEvent.Closing event) {
-        target = null;
+        open = false;
         swallowRelease = false;
     }
 }

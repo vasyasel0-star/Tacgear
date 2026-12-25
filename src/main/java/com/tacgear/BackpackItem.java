@@ -2,6 +2,10 @@ package com.tacgear;
 
 import com.tacgear.core.ArmorSet;
 import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -24,7 +28,7 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 /** ПКМ — открыть склад, Shift+ПКМ по блоку — поставить. */
 public class BackpackItem extends BlockItem {
-    public static final int SHAPES = 3;
+    public static final int SHAPES = 1;
 
     public BackpackItem(Block block) {
         super(block, new Properties().stacksTo(1));
@@ -88,6 +92,13 @@ public class BackpackItem extends BlockItem {
         public boolean stillValid(Player player) {
             return player.getItemInHand(hand) == bag;
         }
+    }
+
+    @Override
+    public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
+        NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);
+        if (stack.hasTag()) ContainerHelper.loadAllItems(stack.getTag(), items);
+        return items.stream().allMatch(ItemStack::isEmpty) ? Optional.empty() : Optional.of(new BagTooltip(items));
     }
 
     @Override

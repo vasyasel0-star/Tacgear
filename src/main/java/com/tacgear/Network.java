@@ -11,19 +11,41 @@ import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.PacketDistributor;
+
 import java.util.Optional;
 
 public final class Network {
     private Network() {}
 
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(TacGear.ID, "main"), () -> "1", "1"::equals, "1"::equals);
+            new ResourceLocation(TacGear.ID, "main"), () -> "2", "2"::equals, "2"::equals);
 
     private record ToggleGoggles() {}
+
+    /** Клик по слоту спины. Стак из пакета учитывается только в креативе. */
+    private record ClickBack(ItemStack creativeCarried) {}
+
+    private record SyncBack(int entity, ItemStack bag) {}
 
     private record SetStyle(int slot, String camo, int shape) {}
 
     static void register() {
+        CHANNEL.registerMessage(2, ClickBack.class, (msg, buf) -> buf.writeItem(msg.creativeCarried()),
+                buf -> new ClickBack(buf.readItem()), (msg, context) -> {
+            context.get().enqueueWork(() -> clickBack(context.get().getSender(), msg));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(3, SyncBack.class, (msg, buf) -> {
+            buf.writeVarInt(msg.entity());
+            buf.writeItem(msg.bag());
+        }, buf -> new SyncBack(buf.readVarInt(), buf.readItem()), (msg, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.tacgear.client.BackSlot.receive(msg.entity(), msg.bag())));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(1, SetStyle.class, (msg, buf) -> {
             buf.writeVarInt(msg.slot());
             buf.writeUtf(msg.camo(), 64);
@@ -44,6 +66,44 @@ public final class Network {
 
     public static void setStyle(int slot, String camo, int shape) {
         CHANNEL.sendToServer(new SetStyle(slot, camo, shape));
+    }
+
+    public static void clickBack(ItemStack creativeCarried) {
+        CHANNEL.sendToServer(new ClickBack(creativeCarried));
+    }
+
+    private static void clickBack(ServerPlayer player, ClickBack msg) {
+        if (player == null || !player.isAlive() || player.isSpectator() || player.containerMenu != player.inventoryMenu) return;
+        boolean creative = player.isCreative();
+        ItemStack carried = creative ? msg.creativeCarried() : player.inventoryMenu.getCarried();
+        if (carried.isEmpty() || carried.getItem() instanceof BackpackItem) {
+            ItemStack old = Back.get(player);
+            Back.set(player, carried.copy());
+            if (!creative) {
+                player.inventoryMenu.setCarried(old);
+                player.inventoryMenu.broadcastChanges();
+            }
+        }
+        syncBack(player);
+    }
+
+    /** Себе — с содержимым, окружающим — только внешний вид. */
+    static void syncBack(ServerPlayer player) {
+        sendBack(player, player);
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> player), new SyncBack(player.getId(), look(player)));
+    }
+
+    static void sendBack(ServerPlayer to, ServerPlayer owner) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> to),
+                new SyncBack(owner.getId(), to == owner ? Back.get(owner) : look(owner)));
+    }
+
+    private static ItemStack look(ServerPlayer player) {
+        ItemStack bag = Back.get(player);
+        if (bag.isEmpty()) return bag;
+        ItemStack look = new ItemStack(TacGear.BACKPACK.get());
+        BackpackItem.setStyle(look, BackpackItem.camo(bag), 0);
+        return look;
     }
 
     private static void style(ServerPlayer player, SetStyle msg) {

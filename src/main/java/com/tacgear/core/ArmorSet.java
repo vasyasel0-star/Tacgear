@@ -32,10 +32,11 @@ public enum ArmorSet {
     CHEM_LAB(Head.CHEM, Chest.CHEM, Ability.FIRE, "yellow_wool", 0),
     RAD_SUIT(Head.RAD, Chest.RAD, Ability.WATER, "slime_ball", 1),
     ZONE_WANDERER(Head.ZONE, Chest.ZONE, Ability.NIGHT, "leather", 2),
-    TUNNEL_RANGER(Head.TUNNEL, Chest.TUNNEL, Ability.STEALTH, "rail", 2);
+    TUNNEL_RANGER(Head.TUNNEL, Chest.TUNNEL, Ability.STEALTH, "rail", 2),
+    FIREFIGHTER(Head.FIRE, Chest.FIRE, Ability.FIRE, "blaze_powder", 2);
 
-    public enum Head { COMBAT, NVG, RATNIK, TANKER, HOOD, RIOT, MASK, AGENT, JUGG, CAP, SSH, PILOTKA, STAHL, PEAKED, EOD, CHEM, RAD, ZONE, TUNNEL }
-    public enum Chest { CARRIER, GHILLIE, SUIT, JUGG, UNIFORM, RKKA, WEHR, EOD, CHEM, RAD, ZONE, TUNNEL }
+    public enum Head { COMBAT, NVG, RATNIK, TANKER, HOOD, RIOT, MASK, AGENT, JUGG, CAP, SSH, PILOTKA, STAHL, PEAKED, EOD, CHEM, RAD, ZONE, TUNNEL, FIRE }
+    public enum Chest { CARRIER, GHILLIE, SUIT, JUGG, UNIFORM, RKKA, WEHR, EOD, CHEM, RAD, ZONE, TUNNEL, FIRE }
     public enum Ability { RESIST, STRENGTH, SPEED, SNIPER, FIRE, WATER, STEALTH, NIGHT, HERO, TANK }
 
     public final Head head;

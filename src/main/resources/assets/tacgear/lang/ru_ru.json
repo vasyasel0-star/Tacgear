@@ -124,6 +124,10 @@
  "item.tacgear.police_chestplate": "Полиция США: нагрудник",
  "item.tacgear.police_leggings": "Полиция США: поножи",
  "item.tacgear.police_boots": "Полиция США: ботинки",
+ "item.tacgear.firefighter_helmet": "Костюм пожарного: шлем",
+ "item.tacgear.firefighter_chestplate": "Костюм пожарного: боёвка",
+ "item.tacgear.firefighter_leggings": "Костюм пожарного: брюки",
+ "item.tacgear.firefighter_boots": "Костюм пожарного: сапоги",
  "item.tacgear.backpack": "Тактический рюкзак",
  "key.tacgear.goggles": "Очки / тепловизор",
  "key.categories.tacgear": "Тактическая броня",
@@ -132,7 +136,6 @@
  "tooltip.tacgear.heavy": "Полный комплект: замедление",
  "block.tacgear.backpack": "Тактический рюкзак",
  "tooltip.tacgear.backpack": "ПКМ — открыть, Shift+ПКМ — поставить",
- "gui.tacgear.shape.0": "Тактич.",
- "gui.tacgear.shape.1": "Штурм.",
- "gui.tacgear.shape.2": "Рейд"
+ "gui.tacgear.back_slot": "Слот рюкзака",
+ "gui.tacgear.pick_style": "Выбери стиль рюкзака"
 }

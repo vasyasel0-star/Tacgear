@@ -36,6 +36,7 @@ public final class Designs {
     public static float backDepth(ArmorSet s) {
         return switch (s.chest) {
             case CARRIER -> 5.0f;
+            case FIRE -> 6.8f;
             case ZONE, TUNNEL -> 4.3f;
             case JUGG -> 4.9f;
             case EOD -> 5.7f;
@@ -49,14 +50,7 @@ public final class Designs {
     public static void pack(Mesh m, float back, int shape) {
         m.caps = true;
         m.back = back;
-        switch (shape) {
-            case 1 -> ruck(m, 3.7f, 1.2f, 10.0f, 1.9f, Paint.CAMO); // штурмовой
-            case 2 -> { // рейдовый со скаткой
-                ruck(m, 5.0f, -1.4f, 12.6f, 3.3f, Paint.CAMO);
-                m.blob(0, -3.0f, back + 3.0f, 6.0f, 1.5f, 1.7f, 3, Paint.ACCENT);
-            }
-            default -> ruck(m, 4.6f, -0.8f, 11.6f, 2.7f, Paint.CAMO);
-        }
+        ruck(m, 4.6f, -0.8f, 11.6f, 2.7f, Paint.CAMO);
     }
 
     private static boolean sealed(ArmorSet s) { return s.chest == Chest.CHEM || s.chest == Chest.RAD; }
@@ -89,7 +83,16 @@ public final class Designs {
     }
 
     private static void newHead(Mesh m, ArmorSet s) {
-        if (s.head == Head.EOD) {
+        if (s.head == Head.FIRE) {
+            m.shell(0, -5, 0, 5.3f, 4.9f, 5.5f, 2.8f, -90, 2, -180, 180, Paint.VISOR);
+            m.tube(0, 0, -5.1f, -4.3f, 5.45f, 5.65f, 5.45f, 5.65f, 2.8f, Paint.VISOR);
+            m.box(0, -9.9f, 0, 0.45f, 0.45f, 3.8f, Paint.VISOR);
+            m.box(0, -6.8f, -5.6f, 1.1f, 1.1f, 0.25f, Paint.GLOW);
+            m.box(0, -1.9f, 4.7f, 4.7f, 2.5f, 0.45f, Paint.CAMO);
+            for (int i = -1; i <= 1; i += 2) m.box(i * 4.7f, -2, 0.8f, 0.45f, 2.4f, 3.6f, Paint.CAMO);
+            glassWindow(m, 5.0f, 5.1f, -2.9f, 1.3f);
+            gasMask(m);
+        } else if (s.head == Head.EOD) {
             roundHood(m, 5.8f, 42);
             for (int i = -1; i <= 1; i += 2) m.blob(i * 5.8f, -4.5f, 0, 0.8f, 1.6f, 1.6f, 2, Paint.ACCENT);
         } else if (s.head == Head.CHEM || s.head == Head.RAD) {
@@ -116,6 +119,22 @@ public final class Designs {
             m.tube(0, 0, 8.6f, 9.8f, 5.9f, 4.2f, 5.9f, 4.2f, 6, Paint.DARK);
             m.box(0, 13, -4, 3, 3.6f, 0.8f, Paint.CAMO);
             m.box(0, 4.5f, 4.8f, 3.6f, 3.8f, 1.2f, Paint.ACCENT);
+            return;
+        }
+        if (s.chest == Chest.FIRE) {
+            m.tube(0, 0, -0.3f, 11.9f, 5.2f, 3.3f, 5.0f, 3.2f, 4, Paint.CAMO);
+            collar(m, 1.6f);
+            for (float y : new float[]{3.4f, 9.2f}) {
+                m.tube(0, 0, y, y + 1.1f, 5.3f, 3.45f, 5.3f, 3.45f, 4, Paint.ACCENT);
+                m.tube(0, 0, y + 0.4f, y + 0.7f, 5.34f, 3.49f, 5.34f, 3.49f, 4, Paint.GLOW);
+            }
+            m.box(0, 6.5f, -3.4f, 0.2f, 4.5f, 0.15f, Paint.DARK);
+            m.box(0, 5.5f, 3.5f, 3.6f, 4.8f, 0.3f, Paint.DARK);
+            m.caps = true;
+            m.tube(0, 5.0f, 0.8f, 10.2f, 1.8f, 1.7f, 1.8f, 1.7f, 2, Paint.VISOR);
+            m.tube(0, 5.0f, 10.2f, 11.3f, 0.6f, 0.6f, 0.6f, 0.6f, 2, Paint.DARK);
+            m.caps = false;
+            for (int i = -1; i <= 1; i += 2) m.box(i * 2.6f, 3.5f, -3.55f, 0.55f, 3.6f, 0.2f, Paint.DARK);
             return;
         }
         boolean air = sealed(s);

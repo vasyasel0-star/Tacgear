@@ -57,6 +57,7 @@ public class TacGear {
         ITEMS.register(bus);
         TABS.register(bus);
         MinecraftForge.EVENT_BUS.register(Abilities.class);
+        MinecraftForge.EVENT_BUS.register(Back.class);
         Network.register();
     }
 }
