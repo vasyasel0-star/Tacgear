@@ -1,6 +1,8 @@
 package com.tacgear;
 
-import com.tacgear.client.MedkitAnimation;
+import com.tacgear.client.MedkitRenderer;
+import com.tacgear.core.MedkitAnim;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -16,9 +18,9 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 import java.util.function.Consumer;
 
-/** Аптечка: 3 секунды перевязки, потом 4 сердца и регенерация. */
+/** Аптечка: открыть, уколоться, убрать на ходу (около 5,5 секунды), потом 4 сердца и регенерация. */
 public class MedkitItem extends Item {
-    public static final int USE_TICKS = 60;
+    public static final int USE_TICKS = MedkitAnim.TICKS;
 
     public MedkitItem() {
         super(new Properties().stacksTo(8));
@@ -41,10 +43,17 @@ public class MedkitItem extends Item {
     @Override
     public void onUseTick(Level level, LivingEntity user, ItemStack stack, int left) {
         if (level.isClientSide) return;
-        if (left == USE_TICKS - 1)
-            level.playSound(null, user.blockPosition(), ModSounds.MEDKIT_OPEN.get(), SoundSource.PLAYERS, 0.8f, 1);
-        else if (left == 40 || left == 18)
-            level.playSound(null, user.blockPosition(), ModSounds.BANDAGE.get(), SoundSource.PLAYERS, 0.8f, 1);
+        int used = USE_TICKS - left;
+        SoundEvent sound = switch (used) {
+            case MedkitAnim.S_TAKE -> ModSounds.MEDKIT_OPEN.get();
+            case MedkitAnim.S_ZIP -> ModSounds.MEDKIT_ZIP.get();
+            case MedkitAnim.S_CAP -> ModSounds.SYRINGE_CAP.get();
+            case MedkitAnim.S_INJECT -> ModSounds.SYRINGE_INJECT.get();
+            case MedkitAnim.S_TOSS -> ModSounds.SYRINGE_TOSS.get();
+            case MedkitAnim.S_CLOSE -> ModSounds.MEDKIT_CLOSE.get();
+            default -> null;
+        };
+        if (sound != null) level.playSound(null, user.blockPosition(), sound, SoundSource.PLAYERS, 0.8f, 1);
     }
 
     @Override
@@ -62,6 +71,6 @@ public class MedkitItem extends Item {
 
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        consumer.accept(MedkitAnimation.EXTENSIONS);
+        consumer.accept(MedkitRenderer.EXTENSIONS);
     }
 }

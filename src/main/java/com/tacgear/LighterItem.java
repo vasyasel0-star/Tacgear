@@ -2,6 +2,9 @@ package com.tacgear;
 
 import com.tacgear.client.LighterRender;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -62,10 +65,13 @@ public class LighterItem extends Item {
             int held = HELD.getOrDefault(p, 0);
             if (p.isAlive() && !p.isSpectator() && holds(p)) {
                 if (held == 0) play(p, ModSounds.LIGHTER_OPEN.get(), 0.9f);
-                else if (held > LIT_AFTER && held % 40 == 0 && !p.isUnderWater()) play(p, ModSounds.LIGHTER_BURN.get(), 0.25f);
+                else if (held >= LIT_AFTER && (held - LIT_AFTER) % 29 == 0 && !p.isUnderWater()) play(p, ModSounds.LIGHTER_BURN.get(), 0.1f);
                 HELD.put(p, held + 1);
             } else if (held > 0) {
                 if (held > 5) play(p, ModSounds.LIGHTER_CLOSE.get(), 0.8f);
+                // гасим хвост пламени сразу, а не через пару секунд
+                if (p instanceof ServerPlayer sp) sp.connection.send(new ClientboundStopSoundPacket(
+                        new ResourceLocation(TacGear.ID, "lighter_burn"), SoundSource.PLAYERS));
                 HELD.remove(p);
             }
         }

@@ -41,7 +41,6 @@ public class TacGear {
 
     public static final RegistryObject<Item> MEDKIT = ITEMS.register("medkit", MedkitItem::new);
 
-    public static final RegistryObject<Item> KNIFE = ITEMS.register("combat_knife", KnifeItem::new);
     public static final RegistryObject<Item> BINOCULARS = ITEMS.register("binoculars", BinocularItem::new);
 
     public static final RegistryObject<Item> LIGHTER = ITEMS.register("lighter", LighterItem::new);
@@ -59,7 +58,6 @@ public class TacGear {
                     out.accept(BACKPACK.get());
                     out.accept(HEADLAMP.get());
                     out.accept(MEDKIT.get());
-                    out.accept(KNIFE.get());
                     out.accept(BINOCULARS.get());
                     out.accept(LIGHTER.get());
                     ALL.forEach(item -> out.accept(item.get()));

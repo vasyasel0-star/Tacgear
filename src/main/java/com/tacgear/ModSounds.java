@@ -14,7 +14,11 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> BREATH_OUT = add("breath_out");
     public static final RegistryObject<SoundEvent> WRIST = add("wrist");
     public static final RegistryObject<SoundEvent> MEDKIT_OPEN = add("medkit_open");
-    public static final RegistryObject<SoundEvent> BANDAGE = add("bandage");
+    public static final RegistryObject<SoundEvent> MEDKIT_ZIP = add("medkit_zip");
+    public static final RegistryObject<SoundEvent> MEDKIT_CLOSE = add("medkit_close");
+    public static final RegistryObject<SoundEvent> SYRINGE_CAP = add("syringe_cap");
+    public static final RegistryObject<SoundEvent> SYRINGE_INJECT = add("syringe_inject");
+    public static final RegistryObject<SoundEvent> SYRINGE_TOSS = add("syringe_toss");
 
     public static final RegistryObject<SoundEvent> LIGHTER_OPEN = add("lighter_open");
     public static final RegistryObject<SoundEvent> LIGHTER_CLOSE = add("lighter_close");

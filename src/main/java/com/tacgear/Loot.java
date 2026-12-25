@@ -30,10 +30,9 @@ public final class Loot {
         event.getTable().addPool(LootPool.lootPool().name("tacgear_supplies").setRolls(ConstantValue.exactly(1))
                 .add(LootItem.lootTableItem(TacGear.MEDKIT.get()).setWeight(14))
                 .add(LootItem.lootTableItem(TacGear.HEADLAMP.get()).setWeight(8))
-                .add(LootItem.lootTableItem(TacGear.KNIFE.get()).setWeight(5))
                 .add(LootItem.lootTableItem(TacGear.BINOCULARS.get()).setWeight(4))
                 .add(LootItem.lootTableItem(TacGear.LIGHTER.get()).setWeight(6))
-                .add(EmptyLootItem.emptyItem().setWeight(63))
+                .add(EmptyLootItem.emptyItem().setWeight(68))
                 .build());
 
         // одна случайная часть брони: около 5%

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.tacgear.TacArmorItem;
 import com.tacgear.TacGear;
+import com.tacgear.core.ArmRig;
 import com.tacgear.core.ArmorSet;
 import com.tacgear.core.Designs;
 import com.tacgear.core.Geometry;
@@ -85,15 +86,71 @@ final class Hands {
         pose.popPose();
     }
 
-    private static void part(ModelPart part, PoseStack pose, VertexConsumer buffer, int light) {
-        PartPose old = part.storePose();
-        boolean visible = part.visible;
-        part.loadPose(PartPose.ZERO);
-        part.visible = true;
-        part.render(pose, buffer, light, OverlayTexture.NO_OVERLAY);
-        part.loadPose(old);
-        part.visible = visible;
+    /** Рука с локтем: скин и рукав натягиваются на {@link ArmRig}, броня сгибается вместе с ними. side как в {@link #arm}. */
+    static void bentArm(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, int side,
+                        ArmRig rig) {
+        boolean right = side < 0;
+        boolean slim = player.getModelName().equals("slim");
+        float center = side * (slim ? 0.5f : 1);
+        int width = slim ? 3 : 4;
+        VertexConsumer skin = buffers.getBuffer(RenderType.entityTranslucent(player.getSkinTextureLocation()));
+        skinBox(pose, skin, light, rig, width, right ? 40 : 32, right ? 16 : 48, 0);
+        skinBox(pose, skin, light, rig, width, right ? 40 : 48, right ? 32 : 48, 0.25f); // рукав
+        if (player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof TacArmorItem item) {
+            ArmorSet set = item.set;
+            float[] d = Geometry.get(set.id() + (right ? ":rarm" : ":larm"), false, m -> Designs.arm(m, set, side));
+            VertexConsumer armor = buffers.getBuffer(RenderType.entityCutoutNoCull(
+                    new ResourceLocation(TacGear.ID, "textures/armor/" + set.id() + ".png")));
+            for (int i = 0; i < d.length; i += Geometry.STRIDE) {
+                float y = d[i + 1] * 16;
+                vertex(pose, armor, rig.point(d[i] * 16 - center, y, d[i + 2] * 16), d[i + 3], d[i + 4],
+                        d[i + 8] > 0 ? 0xF000F0 : light, rig.normal(y, d[i + 5], d[i + 6], d[i + 7]));
+            }
+        }
     }
+
+    /** Брусок руки из двух половин по развёртке скина 64x64; (u, v) начало развёртки. */
+    private static void skinBox(PoseStack pose, VertexConsumer buffer, int light, ArmRig rig, int w, int u, int v,
+                                float grow) {
+        float x = w / 2f + grow, z = 2 + grow;
+        float[] ys = {-2 - grow, ArmRig.ELBOW_Y, 10 + grow};
+        // четыре боковые грани по кругу: начало, конец, отступ в развёртке, ширина
+        float[][] sides = {{-x, z, -x, -z, 0, 4}, {-x, -z, x, -z, 4, w}, {x, -z, x, z, 4 + w, 4}, {x, z, -x, z, 8 + w, w}};
+        for (float[] s : sides)
+            for (int i = 0; i < 2; i++) {
+                float v0 = v + 4 + i * 6, v1 = v0 + 6;
+                face(pose, buffer, light,
+                        rig.point(s[0], ys[i], s[1]), rig.point(s[2], ys[i], s[3]),
+                        rig.point(s[2], ys[i + 1], s[3]), rig.point(s[0], ys[i + 1], s[1]),
+                        rig.point(0, (ys[i] + ys[i + 1]) / 2, 0), u + s[4], v0, u + s[4] + s[5], v1);
+            }
+        for (int e = 0; e < 2; e++) { // торцы: плечо и ладонь
+            float y = ys[e * 2], u0 = u + 4 + e * w;
+            face(pose, buffer, light, rig.point(-x, y, z), rig.point(x, y, z), rig.point(x, y, -z), rig.point(-x, y, -z),
+                    rig.point(0, ys[1], 0), u0, v, u0 + w, v + 4);
+        }
+    }
+
+    /** Четырёхугольник; нормаль направлена от точки inside. */
+    private static void face(PoseStack pose, VertexConsumer buffer, int light, float[] a, float[] b, float[] c, float[] d,
+                             float[] inside, float u0, float v0, float u1, float v1) {
+        Vector3f n = new Vector3f(c[0] - a[0], c[1] - a[1], c[2] - a[2])
+                .cross(d[0] - b[0], d[1] - b[1], d[2] - b[2]).normalize();
+        if (n.dot((a[0] + c[0]) / 2 - inside[0], (a[1] + c[1]) / 2 - inside[1], (a[2] + c[2]) / 2 - inside[2]) < 0)
+            n.negate();
+        float[] normal = {n.x, n.y, n.z};
+        vertex(pose, buffer, a, u0 / 64, v0 / 64, light, normal);
+        vertex(pose, buffer, b, u1 / 64, v0 / 64, light, normal);
+        vertex(pose, buffer, c, u1 / 64, v1 / 64, light, normal);
+        vertex(pose, buffer, d, u0 / 64, v1 / 64, light, normal);
+    }
+
+    private static void vertex(PoseStack pose, VertexConsumer buffer, float[] at, float u, float v, int light, float[] n) {
+        Vector3f p = pose.last().pose().transformPosition(at[0], at[1], at[2], new Vector3f());
+        Vector3f q = pose.last().normal().transform(n[0], n[1], n[2], new Vector3f());
+        buffer.vertex(p.x, p.y, p.z, 1, 1, 1, 1, u, v, OverlayTexture.NO_OVERLAY, light, q.x, q.y, q.z);
+    }
+
     private static void part(ModelPart part, PoseStack pose, VertexConsumer buffer, int light) {
         PartPose old = part.storePose();
         boolean visible = part.visible;

@@ -239,4 +239,53 @@ public final class Mesh {
         put(new float[]{cx, cy, cz, nx, ny, nz}, 1, 1, paint);
         put(new float[]{dx, dy, dz, nx, ny, nz}, 0, 1, paint);
     }
+
+    /** Четырёхугольник с заданными нормалями: каждая точка {x, y, z, nx, ny, nz}. */
+    public void quad(float[] a, float[] b, float[] c, float[] d, Paint paint) {
+        put(a, 0, 0, paint);
+        put(b, 1, 0, paint);
+        put(c, 1, 1, paint);
+        put(d, 0, 1, paint);
+    }
+
+    /** Труба круглого сечения по ломаной: валики, бинты, флаконы, шнуры. points = {x, y, z}. */
+    public void sweep(float[][] points, float radius, boolean closed, boolean ends, int sides, Paint paint) {
+        int n = points.length;
+        float[][][] rings = new float[n][sides][];
+        for (int i = 0; i < n; i++) {
+            float[] prev = points[closed ? (i + n - 1) % n : Math.max(0, i - 1)];
+            float[] next = points[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+            float[] t = unit(next[0] - prev[0], next[1] - prev[1], next[2] - prev[2]);
+            float[] u = Math.abs(t[2]) < 0.9f ? unit(t[1], -t[0], 0) : unit(0, t[2], -t[1]);
+            float[] v = {t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]};
+            for (int j = 0; j < sides; j++) {
+                double a = Math.PI * 2 * j / sides;
+                float c = (float) Math.cos(a), s = (float) Math.sin(a);
+                float nx = u[0] * c + v[0] * s, ny = u[1] * c + v[1] * s, nz = u[2] * c + v[2] * s;
+                rings[i][j] = new float[]{points[i][0] + nx * radius, points[i][1] + ny * radius,
+                        points[i][2] + nz * radius, nx, ny, nz};
+            }
+        }
+        for (int i = 0; i < (closed ? n : n - 1); i++)
+            for (int j = 0; j < sides; j++)
+                quad(rings[i][j], rings[(i + 1) % n][j], rings[(i + 1) % n][(j + 1) % sides], rings[i][(j + 1) % sides], paint);
+        if (closed || !ends) return;
+        for (int e = 0; e < 2; e++) {
+            int i = e == 0 ? 0 : n - 1;
+            float[] p = points[i], q = points[e == 0 ? 1 : n - 2];
+            float[] t = unit(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+            float[] mid = {p[0], p[1], p[2], t[0], t[1], t[2]};
+            for (int j = 0; j < sides; j++) {
+                float[] a = rings[i][j].clone(), b = rings[i][(j + 1) % sides].clone();
+                System.arraycopy(t, 0, a, 3, 3);
+                System.arraycopy(t, 0, b, 3, 3);
+                quad(mid, a, b, mid, paint);
+            }
+        }
+    }
+
+    private static float[] unit(float x, float y, float z) {
+        float l = (float) Math.sqrt(x * x + y * y + z * z);
+        return l < 1e-6f ? new float[]{1, 0, 0} : new float[]{x / l, y / l, z / l};
+    }
 }
