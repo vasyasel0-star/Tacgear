@@ -1,0 +1,198 @@
+package com.tacgear.core;
+
+/** Генератор гладких полигональных форм. Единицы = пиксели модели, ось Y направлена вниз. */
+public final class Mesh {
+    public interface Sink { void vertex(float x, float y, float z, float u, float v, float nx, float ny, float nz, boolean glow); }
+
+    /** Участки атласа текстуры. */
+    public enum Paint { CAMO, DARK, ACCENT, VISOR, GLOW, GLASS }
+
+    private final Sink sink;
+    public Mesh(Sink sink) { this.sink = sink; }
+
+    private static float pow(float v, float e) { return (float) (Math.signum(v) * Math.pow(Math.abs(v), e)); }
+
+    private final float[][] quad = new float[4][];
+    private int count;
+    /** Отодвигает детали снаряжения от тела вперёд и назад. */
+    public float out;
+    /** Увеличивает головные уборы, чтобы углы головы не пробивали их. */
+    public float grow = 1;
+    public boolean goggles = true;
+    /** Стекло рисуется отдельным полупрозрачным проходом. */
+    public boolean glassPass;
+    /** Закрывает торцы труб, чтобы в броне не было дыр. */
+    public boolean caps;
+    /** Расстояние от центра тела до поверхности спины. */
+    public float back = 3;
+    /** Расширяет бронежилет по ширине и толщине. */
+    public float sx = 1, sz = 1;
+
+    /** Камуфляж накладывается в одном масштабе на все детали: 24 пикселя модели = вся текстура. */
+    private void put(float[] p, float s, float t, Paint paint) {
+        float len = (float) Math.sqrt(p[3] * p[3] + p[4] * p[4] + p[5] * p[5]);
+        if (len < 1e-5f) len = 1;
+        quad[count++] = new float[]{p[0] * grow * sx, (p[1] + 4) * grow - 4, (p[2] + Math.signum(p[2]) * out) * grow * sz, p[3] / len, p[4] / len, p[5] / len, s, t};
+        if (count < 4) return;
+        count = 0;
+        float cx = 0, cy = 0, cz = 0, nx = 0, ny = 0, nz = 0;
+        for (float[] q : quad) {
+            cx += q[0] / 4; cy += q[1] / 4; cz += q[2] / 4;
+            nx += Math.abs(q[3]); ny += Math.abs(q[4]); nz += Math.abs(q[5]);
+        }
+        int ui = nx > nz && nx > ny ? 2 : 0, vi = ny > nx && ny > nz ? 2 : 1;
+        float[] c = {cx, cy, cz};
+        if ((paint == Paint.GLASS) != glassPass) return;
+        for (float[] q : quad) {
+            float u, v;
+            if (paint == Paint.GLASS) {
+                u = 0.69f + q[6] * 0.04f;
+                v = 0.05f + q[7] * 0.9f;
+            } else if (paint == Paint.CAMO) {
+                float a = c[ui] / 24f, b = c[vi] / 24f;
+                u = 0.74f * (0.15f + 0.7f * (a - (float) Math.floor(a)) + (q[ui] - c[ui]) / 24f);
+                v = 0.15f + 0.7f * (b - (float) Math.floor(b)) + (q[vi] - c[vi]) / 24f;
+            } else {
+                u = 0.76f + q[6] * 0.22f;
+                v = (paint.ordinal() - 1) * 0.25f + 0.01f + q[7] * 0.23f;
+            }
+            sink.vertex(q[0], q[1], q[2], u, v, q[3], q[4], q[5], paint == Paint.GLOW);
+        }
+    }
+    /**
+     * Суперэллипсоид: n=2 шар, n=6 скруглённый корпус.
+     * lat: -90 верх, 90 низ. lon: -90 перед, 0 +X, 90 зад.
+     */
+    public void shell(float cx, float cy, float cz, float rx, float ry, float rz, float n,
+                      float lat0, float lat1, float lon0, float lon1, Paint paint) {
+        boolean big = Math.max(rx, Math.max(ry, rz)) > 2;
+        int a = big ? 10 : 6, b = big ? 20 : 12;
+        for (int i = 0; i < a; i++) for (int j = 0; j < b; j++) {
+            int[][] q = {{i, j}, {i + 1, j}, {i + 1, j + 1}, {i, j + 1}};
+            for (int[] k : q) {
+                double lat = Math.toRadians(lat0 + (lat1 - lat0) * k[0] / a);
+                double lon = Math.toRadians(lon0 + (lon1 - lon0) * k[1] / b);
+                float e = 2f / n;
+                float x = pow((float) Math.cos(lat), e) * pow((float) Math.cos(lon), e);
+                float y = pow((float) Math.sin(lat), e);
+                float z = pow((float) Math.cos(lat), e) * pow((float) Math.sin(lon), e);
+                put(new float[]{cx + x * rx, cy + y * ry, cz + z * rz,
+                        pow(x, n - 1) / rx, pow(y, n - 1) / ry, pow(z, n - 1) / rz},
+                        (float) k[1] / b, (float) k[0] / a, paint);
+            }
+        }
+    }
+
+    public void blob(float cx, float cy, float cz, float rx, float ry, float rz, float n, Paint paint) {
+        shell(cx, cy, cz, rx, ry, rz, n, -90, 90, -180, 180, paint);
+    }
+
+    /** Жёсткая деталь с фаской: пластина, подсумок, рация. */
+    public void box(float cx, float cy, float cz, float rx, float ry, float rz, Paint paint) {
+        blob(cx, cy, cz, rx, ry, rz, 9, paint);
+    }
+
+    /** Труба со скруглённым сечением; на камуфляже появляются складки ткани. */
+    public void tube(float cx, float cz, float y0, float y1, float rx0, float rz0, float rx1, float rz1, float n, Paint paint) {
+        int seg = 32;
+        if (caps && y1 - y0 > 0.1f && n >= 3 && n < 8) n = 9;
+        int rows = Math.max(1, (int) Math.ceil(Math.abs(y1 - y0) / 0.6f));
+        for (int i = 0; i < rows; i++) for (int j = 0; j < seg; j++) {
+            int[][] q = {{i, j}, {i + 1, j}, {i + 1, j + 1}, {i, j + 1}};
+            for (int[] k : q) {
+                float t = (float) k[0] / rows;
+                float y = y0 + (y1 - y0) * t;
+                double a = Math.PI * 2 * k[1] / seg;
+                float x = pow((float) Math.cos(a), 2f / n), z = pow((float) Math.sin(a), 2f / n);
+                float fold = paint == Paint.CAMO && rows > 3 ? 1 + 0.006f * (1 + (float) Math.sin(y * 2.6 + 2 * Math.sin(a * 3))) : 1;
+                float rx = (rx0 + (rx1 - rx0) * t) * fold, rz = (rz0 + (rz1 - rz0) * t) * fold;
+                float slope = paint == Paint.CAMO && rows > 3 ? -0.03f * (float) Math.cos(y * 2.6 + 2 * Math.sin(a * 3)) : 0;
+                put(new float[]{cx + x * rx, y, cz + z * rz, pow(x, n - 1), slope, pow(z, n - 1)},
+                        (float) k[1] / seg, t, paint);
+            }
+        }
+        if (caps) for (int e = 0; e < 2; e++) {
+            float y = e == 0 ? y0 : y1, rx = e == 0 ? rx0 : rx1, rz = e == 0 ? rz0 : rz1;
+            float ny = (e == 0) == (y0 < y1) ? -1 : 1;
+            for (int j = 0; j < seg; j++) {
+                int[] q = {j, j + 1, j + 1, j};
+                for (int c = 0; c < 4; c++) {
+                    double a = Math.PI * 2 * q[c] / seg;
+                    float r = c < 2 ? 0 : 1;
+                    float x = pow((float) Math.cos(a), 2f / n) * r, z = pow((float) Math.sin(a), 2f / n) * r;
+                    put(new float[]{cx + x * rx, y, cz + z * rz, 0, ny, 0}, 0.5f + x / 2, 0.5f + z / 2, paint);
+                }
+            }
+        }
+    }
+
+    /** Замкнутая оболочка вокруг головы: a0..a1 = угол от направления взгляда. Капюшон и стекло стыкуются без щелей. */
+    public void dome(float cy, float r, float a0, float a1, Paint paint) {
+        for (int i = 0; i < 12; i++) for (int j = 0; j < 28; j++) {
+            int[][] q = {{i, j}, {i + 1, j}, {i + 1, j + 1}, {i, j + 1}};
+            for (int[] k : q) {
+                double t = Math.toRadians(a0 + (a1 - a0) * k[0] / 12), f = Math.PI * 2 * k[1] / 28;
+                float x = (float) (Math.sin(t) * Math.cos(f)), y = (float) (Math.sin(t) * Math.sin(f)), z = (float) -Math.cos(t);
+                float len = (float) Math.pow(x * x * x * x + y * y * y * y + z * z * z * z, 0.25);
+                put(new float[]{x / len * r, cy + y / len * r, z / len * r, x * x * x, y * y * y, z * z * z}, k[1] / 28f, k[0] / 12f, paint);
+            }
+        }
+    }
+
+    /** Изогнутая линза или оправа по дуге вокруг головы; -90 градусов = прямо перед лицом. */
+    public void lens(float rx, float rz, float a0, float a1, float y, float half, float notch, Paint paint) {
+        int seg = 18;
+        for (int j = 0; j < seg; j++) for (int i = 0; i < 4; i++) {
+            int[][] q = {{i, j}, {i + 1, j}, {i + 1, j + 1}, {i, j + 1}};
+            for (int[] k : q) {
+                float s = (float) k[1] / seg, t = k[0] / 4f, c = s * 2 - 1;
+                double a = Math.toRadians(a0 + (a1 - a0) * s);
+                float x = pow((float) Math.cos(a), 0.6f), z = pow((float) Math.sin(a), 0.6f);
+                float h = half * (float) Math.sqrt(Math.max(0.12f, 1 - c * c * c * c));
+                float bottom = h - notch * Math.max(0, 1 - Math.abs(c) * 3.5f);
+                float bulge = 0.25f * (float) Math.sin(Math.PI * t);
+                put(new float[]{x * (rx + bulge), y - h + (h + bottom) * t, z * (rz + bulge),
+                        pow(x, 2.3f), (t - 0.5f) * 0.8f, pow(z, 2.3f)}, s, t, paint);
+            }
+        }
+    }
+
+    /** Свисающий изогнутый лоскут маскхалата. (dx, dz) = направление наружу. */
+    public void leaf(float x, float y, float z, float dx, float dz, float len, float width, float twist, Paint paint) {
+        float sx = -dz + dx * twist, sz = dx + dz * twist;
+        for (int i = 0; i < 2; i++) {
+            int[][] q = {{i, -1}, {i + 1, -1}, {i + 1, 1}, {i, 1}};
+            for (int[] k : q) {
+                float t = k[0] / 2f, w = width * (1 - 0.75f * t) * k[1];
+                float away = len * (0.55f * t - 0.25f * t * t);
+                put(new float[]{x + dx * away + sx * (w + twist * t), y + len * t * t * 0.85f + len * 0.1f * t, z + dz * away + sz * (w + twist * t),
+                        dx, -0.6f, dz}, (k[1] + 1) / 2f, t, paint);
+            }
+        }
+    }
+
+    /** Пятиконечная звезда на передней стороне. */
+    public void star(float cx, float cy, float z, float r, Paint paint) {
+        for (int i = 0; i < 5; i++) {
+            put(new float[]{cx, cy, z - 0.15f, 0, 0, -1}, 0.5f, 0.5f, paint);
+            for (int k = -1; k <= 1; k++) {
+                double a = Math.toRadians(-90 + i * 72 + k * 36);
+                float d = k == 0 ? r : r * 0.42f;
+                put(new float[]{cx + (float) Math.cos(a) * d, cy + (float) Math.sin(a) * d, z, 0, 0, -1}, 0.5f, 0.5f, paint);
+            }
+        }
+    }
+
+    /** Плоская грань по четырём точкам. */
+    public void face(float ax, float ay, float az, float bx, float by, float bz,
+                     float cx, float cy, float cz, float dx, float dy, float dz, Paint paint) {
+        float ux = cx - ax, uy = cy - ay, uz = cz - az, vx = dx - bx, vy = dy - by, vz = dz - bz;
+        float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        float mx = (ax + bx + cx + dx) / 4, my = (ay + by + cy + dy) / 4 + 8, mz = (az + bz + cz + dz) / 4;
+        if (nx * mx + ny * my + nz * mz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+        put(new float[]{ax, ay, az, nx, ny, nz}, 0, 0, paint);
+        put(new float[]{bx, by, bz, nx, ny, nz}, 1, 0, paint);
+        put(new float[]{cx, cy, cz, nx, ny, nz}, 1, 1, paint);
+        put(new float[]{dx, dy, dz, nx, ny, nz}, 0, 1, paint);
+    }
+}

@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "pattern": ["IDI", "I I", "I I"], "key": {"I": {"item": "minecraft:iron_ingot"}, "D": {"item": "minecraft:lime_dye"}}, "result": {"item": "tacgear:ru_emr_leggings"}}
