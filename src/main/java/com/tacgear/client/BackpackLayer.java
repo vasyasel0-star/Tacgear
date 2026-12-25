@@ -1,10 +1,10 @@
 package com.tacgear.client;
 
+import com.tacgear.BackpackItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.tacgear.TacArmorItem;
 import com.tacgear.TacGear;
 import com.tacgear.core.Designs;
-import com.tacgear.core.Geometry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -19,7 +19,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** Рюкзак из слота Curios: прижимается к нагруднику и берёт его камуфляж. */
+/** Рюкзак из слота Curios: прижимается к нагруднику и носит выбранный стиль. */
 public class BackpackLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
     public BackpackLayer(RenderLayerParent<T, M> parent) {
         super(parent);
@@ -28,20 +28,15 @@ public class BackpackLayer<T extends LivingEntity, M extends HumanoidModel<T>> e
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity, float limbSwing, float limbSwingAmount,
                        float partialTick, float age, float headYaw, float headPitch) {
-        if (!(entity instanceof Player) || entity.isInvisible() || !Curios.wearsBackpack(entity)) return;
+        if (!(entity instanceof Player) || entity.isInvisible()) return;
+        ItemStack bag = Curios.backpack(entity);
+        if (bag.isEmpty()) return;
 
         ItemStack chest = entity.getItemBySlot(EquipmentSlot.CHEST);
-        float back;
-        String camo = "forest";
-        if (chest.getItem() instanceof TacArmorItem item) {
-            back = Designs.backDepth(item.set);
-            camo = item.set.id();
-        } else {
-            back = chest.isEmpty() ? 2.1f : 3.1f;
-        }
-        float depth = back;
-        float[] data = Geometry.get("pack:" + depth, false, m -> Designs.pack(m, depth));
-        ResourceLocation texture = new ResourceLocation(TacGear.ID, "textures/armor/" + camo + ".png");
+        float depth = chest.getItem() instanceof TacArmorItem item ? Designs.backDepth(item.set)
+                : chest.isEmpty() ? 2.1f : 3.1f;
+        float[] data = BackpackRender.mesh(depth, BackpackItem.shape(bag));
+        ResourceLocation texture = BackpackRender.texture(bag);
 
         pose.pushPose();
         getParentModel().body.translateAndRotate(pose);

@@ -1,5 +1,7 @@
 package com.tacgear;
 
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import com.tacgear.core.ArmorSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -25,8 +27,14 @@ public class TacGear {
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
     private static final List<RegistryObject<Item>> ALL = new ArrayList<>();
 
+    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, ID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, ID);
+    public static final RegistryObject<Block> BACKPACK_BLOCK = BLOCKS.register("backpack", BackpackBlock::new);
     public static final RegistryObject<Item> BACKPACK =
-            ITEMS.register("backpack", () -> new Item(new Item.Properties().stacksTo(1)));
+            ITEMS.register("backpack", () -> new BackpackItem(BACKPACK_BLOCK.get()));
+    public static final RegistryObject<BlockEntityType<BackpackBlockEntity>> BACKPACK_ENTITY = BLOCK_ENTITIES.register("backpack",
+            () -> BlockEntityType.Builder.of(BackpackBlockEntity::new, BACKPACK_BLOCK.get()).build(null));
 
     static {
         for (ArmorSet set : ArmorSet.values())
@@ -44,6 +52,8 @@ public class TacGear {
 
     public TacGear() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        BLOCKS.register(bus);
+        BLOCK_ENTITIES.register(bus);
         ITEMS.register(bus);
         TABS.register(bus);
         MinecraftForge.EVENT_BUS.register(Abilities.class);

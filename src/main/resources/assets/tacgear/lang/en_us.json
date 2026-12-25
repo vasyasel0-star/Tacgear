@@ -129,5 +129,10 @@
  "key.categories.tacgear": "Tactical Gear",
  "message.tacgear.no_goggles": "This helmet has no thermal goggles",
  "tooltip.tacgear.thermal": "Thermal vision: press %s",
- "tooltip.tacgear.heavy": "Full set: slowness"
+ "tooltip.tacgear.heavy": "Full set: slowness",
+ "block.tacgear.backpack": "Tactical Backpack",
+ "tooltip.tacgear.backpack": "Use to open, sneak-use to place",
+ "gui.tacgear.shape.0": "Tactical",
+ "gui.tacgear.shape.1": "Assault",
+ "gui.tacgear.shape.2": "Raid"
 }

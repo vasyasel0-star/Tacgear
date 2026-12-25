@@ -21,7 +21,17 @@ public final class Network {
 
     private record ToggleGoggles() {}
 
+    private record SetStyle(int slot, String camo, int shape) {}
+
     static void register() {
+        CHANNEL.registerMessage(1, SetStyle.class, (msg, buf) -> {
+            buf.writeVarInt(msg.slot());
+            buf.writeUtf(msg.camo(), 64);
+            buf.writeVarInt(msg.shape());
+        }, buf -> new SetStyle(buf.readVarInt(), buf.readUtf(64), buf.readVarInt()), (msg, context) -> {
+            context.get().enqueueWork(() -> style(context.get().getSender(), msg));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(0, ToggleGoggles.class, (msg, buf) -> {}, buf -> new ToggleGoggles(), (msg, context) -> {
             context.get().enqueueWork(() -> toggle(context.get().getSender()));
             context.get().setPacketHandled(true);
@@ -30,6 +40,17 @@ public final class Network {
 
     public static void toggleGoggles() {
         CHANNEL.sendToServer(new ToggleGoggles());
+    }
+
+    public static void setStyle(int slot, String camo, int shape) {
+        CHANNEL.sendToServer(new SetStyle(slot, camo, shape));
+    }
+
+    private static void style(ServerPlayer player, SetStyle msg) {
+        if (player == null || msg.slot() < 0 || msg.slot() >= player.getInventory().getContainerSize()) return;
+        ItemStack stack = player.getInventory().getItem(msg.slot());
+        if (!(stack.getItem() instanceof BackpackItem) || !BackpackItem.isCamo(msg.camo())) return;
+        BackpackItem.setStyle(stack, msg.camo(), Math.floorMod(msg.shape(), BackpackItem.SHAPES));
     }
 
     private static void toggle(ServerPlayer player) {

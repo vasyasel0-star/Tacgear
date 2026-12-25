@@ -129,5 +129,10 @@
  "key.categories.tacgear": "Тактическая броня",
  "message.tacgear.no_goggles": "На этом шлеме нет тепловизора",
  "tooltip.tacgear.thermal": "Тепловизор: клавиша %s",
- "tooltip.tacgear.heavy": "Полный комплект: замедление"
+ "tooltip.tacgear.heavy": "Полный комплект: замедление",
+ "block.tacgear.backpack": "Тактический рюкзак",
+ "tooltip.tacgear.backpack": "ПКМ — открыть, Shift+ПКМ — поставить",
+ "gui.tacgear.shape.0": "Тактич.",
+ "gui.tacgear.shape.1": "Штурм.",
+ "gui.tacgear.shape.2": "Рейд"
 }

@@ -17,8 +17,8 @@ final class Curios {
     private static Method inventory, find;
     private static boolean broken;
 
-    static boolean wearsBackpack(LivingEntity entity) {
-        if (broken || !ModList.get().isLoaded("curios")) return false;
+    static ItemStack backpack(LivingEntity entity) {
+        if (broken || !ModList.get().isLoaded("curios")) return ItemStack.EMPTY;
         try {
             if (inventory == null) {
                 Method method = Class.forName("top.theillusivec4.curios.api.CuriosApi")
@@ -28,13 +28,14 @@ final class Curios {
                 inventory = method;
             }
             Object handler = ((LazyOptional<?>) inventory.invoke(null, entity)).resolve().orElse(null);
-            if (handler == null) return false;
+            if (handler == null) return ItemStack.EMPTY;
             Predicate<ItemStack> isBackpack = stack -> stack.getItem() == TacGear.BACKPACK.get();
-            return ((Optional<?>) find.invoke(handler, isBackpack)).isPresent();
+            Object found = ((Optional<?>) find.invoke(handler, isBackpack)).orElse(null);
+            return found == null ? ItemStack.EMPTY : (ItemStack) found.getClass().getMethod("stack").invoke(found);
         } catch (ReflectiveOperationException | ClassCastException e) {
             broken = true;
             com.mojang.logging.LogUtils.getLogger().error("tacgear: не удалось прочитать слоты Curios", e);
-            return false;
+            return ItemStack.EMPTY;
         }
     }
 }

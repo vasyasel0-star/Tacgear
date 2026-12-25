@@ -22,6 +22,11 @@ public final class ModClientEvents {
     }
 
     @SubscribeEvent
+    public static void renderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(com.tacgear.TacGear.BACKPACK_ENTITY.get(), context -> BackpackRender.block());
+    }
+
+    @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(ArmPoses::init);
     }

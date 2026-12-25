@@ -46,10 +46,17 @@ public final class Designs {
     }
 
     /** Отдельный рюкзак. back = расстояние от центра тела до спины. */
-    public static void pack(Mesh m, float back) {
+    public static void pack(Mesh m, float back, int shape) {
         m.caps = true;
         m.back = back;
-        ruck(m, 4.6f, -0.8f, 11.6f, 2.7f, Paint.CAMO);
+        switch (shape) {
+            case 1 -> ruck(m, 3.7f, 1.2f, 10.0f, 1.9f, Paint.CAMO); // штурмовой
+            case 2 -> { // рейдовый со скаткой
+                ruck(m, 5.0f, -1.4f, 12.6f, 3.3f, Paint.CAMO);
+                m.blob(0, -3.0f, back + 3.0f, 6.0f, 1.5f, 1.7f, 3, Paint.ACCENT);
+            }
+            default -> ruck(m, 4.6f, -0.8f, 11.6f, 2.7f, Paint.CAMO);
+        }
     }
 
     private static boolean sealed(ArmorSet s) { return s.chest == Chest.CHEM || s.chest == Chest.RAD; }
