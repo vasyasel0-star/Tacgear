@@ -25,6 +25,9 @@ public class TacGear {
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
     private static final List<RegistryObject<Item>> ALL = new ArrayList<>();
 
+    public static final RegistryObject<Item> BACKPACK =
+            ITEMS.register("backpack", () -> new Item(new Item.Properties().stacksTo(1)));
+
     static {
         for (ArmorSet set : ArmorSet.values())
             for (ArmorItem.Type type : ArmorItem.Type.values())
@@ -32,7 +35,10 @@ public class TacGear {
         TABS.register("main", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.tacgear"))
                 .icon(() -> new ItemStack(ALL.get(0).get()))
-                .displayItems((params, out) -> ALL.forEach(item -> out.accept(item.get())))
+                .displayItems((params, out) -> {
+                    out.accept(BACKPACK.get());
+                    ALL.forEach(item -> out.accept(item.get()));
+                })
                 .build());
     }
 
@@ -41,5 +47,6 @@ public class TacGear {
         ITEMS.register(bus);
         TABS.register(bus);
         MinecraftForge.EVENT_BUS.register(Abilities.class);
+        Network.register();
     }
 }

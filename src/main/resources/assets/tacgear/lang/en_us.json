@@ -123,5 +123,11 @@
  "item.tacgear.police_helmet": "US police: helmet",
  "item.tacgear.police_chestplate": "US police: chestplate",
  "item.tacgear.police_leggings": "US police: leggings",
- "item.tacgear.police_boots": "US police: boots"
+ "item.tacgear.police_boots": "US police: boots",
+ "item.tacgear.backpack": "Tactical Backpack",
+ "key.tacgear.goggles": "Goggles / thermal",
+ "key.categories.tacgear": "Tactical Gear",
+ "message.tacgear.no_goggles": "This helmet has no thermal goggles",
+ "tooltip.tacgear.thermal": "Thermal vision: press %s",
+ "tooltip.tacgear.heavy": "Full set: slowness"
 }

@@ -6,3 +6,8 @@
 
 ## Перенос на другие версии
 core/ не зависит от Minecraft. Переписывать нужно остальные классы (особенно client/MeshArmorModel), gradle.properties, mods.toml и пути/формат data.
+
+## Версия 1.1
+- Рюкзак: нужен мод Curios API (Forge 1.20.1). Рюкзак кладётся в слот «Спина».
+- Тепловизор: клавиша G. Шлемы: US Marine, Arctic, Black Multicam, Night Ops, Desert, Urban.
+- С шейдерами Oculus зелёный фильтр может не работать.

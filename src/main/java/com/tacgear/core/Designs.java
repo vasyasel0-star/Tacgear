@@ -8,8 +8,48 @@ import com.tacgear.core.Mesh.Paint;
 public final class Designs {
     private Designs() {}
 
-    public static boolean hasGoggles(ArmorSet s) {
-        return s == ArmorSet.DESERT || s == ArmorSet.US_MARINE || s == ArmorSet.URBAN;
+    /** Комплекты с очками или ПНВ с тепловизором. */
+    public static boolean hasThermal(ArmorSet s) {
+        return s.head == Head.NVG || s == ArmorSet.DESERT || s == ArmorSet.URBAN;
+    }
+
+    /** Подвижная часть шлема. */
+    public static void gear(Mesh m, ArmorSet s) {
+        m.caps = false;
+        m.grow = 1.16f;
+        if (s.head == Head.NVG) {
+            m.box(0, -8.8f, -6.2f, 2.4f, 0.4f, 0.4f, Paint.DARK);
+            for (int i = -1; i <= 1; i += 2) {
+                m.blob(i * 1.3f, -8.6f, -6.9f, 0.8f, 0.8f, 1.6f, 4, Paint.DARK);
+                m.blob(i * 3.1f, -8.4f, -6.6f, 0.7f, 0.7f, 1.3f, 4, Paint.DARK);
+                m.blob(i * 1.3f, -8.6f, -8.5f, 0.55f, 0.55f, 0.15f, 2, Paint.GLOW);
+                m.blob(i * 3.1f, -8.4f, -7.9f, 0.45f, 0.45f, 0.15f, 2, Paint.GLOW);
+            }
+        } else if (s == ArmorSet.DESERT) {
+            goggles(m, 5.75f, 5.95f, -6.6f, 1.25f);
+        } else if (s == ArmorSet.URBAN) {
+            goggles(m, 5.05f, 5.15f, -4, 1.1f);
+        }
+    }
+
+    /** Глубина нагрудника за спиной: по ней прижимается рюкзак. */
+    public static float backDepth(ArmorSet s) {
+        return switch (s.chest) {
+            case CARRIER -> 5.0f;
+            case ZONE, TUNNEL -> 4.3f;
+            case JUGG -> 4.9f;
+            case EOD -> 5.7f;
+            case CHEM, RAD -> 3.45f;
+            case GHILLIE -> 3.8f;
+            default -> 3.3f;
+        };
+    }
+
+    /** Отдельный рюкзак. back = расстояние от центра тела до спины. */
+    public static void pack(Mesh m, float back) {
+        m.caps = true;
+        m.back = back;
+        ruck(m, 4.6f, -0.8f, 11.6f, 2.7f, Paint.CAMO);
     }
 
     private static boolean sealed(ArmorSet s) { return s.chest == Chest.CHEM || s.chest == Chest.RAD; }
@@ -83,12 +123,10 @@ public final class Designs {
         } else if (s.chest == Chest.ZONE) {
             plates(m, 4.2f, 2, 9, Paint.ACCENT); mags(m, 3, 7.4f, 1.6f); collar(m, 1.4f);
             m.tube(0, 0, 10, 11, 5.3f, 3.4f, 5.3f, 3.4f, 5, Paint.DARK);
-            ruck(m, 4.8f, -1, 11.5f, 2.7f, Paint.ACCENT);
         } else {
             plates(m, 4.3f, 1.2f, 8.5f, Paint.DARK); shoulders(m); collar(m, 1.8f);
             for (int i = -1; i <= 1; i++) pouch(m, i * 2.8f, 9, -4.2f, 1.2f, 1.6f, 0.9f, Paint.ACCENT);
             m.box(-2.4f, 3.5f, -4.4f, 0.5f, 1.3f, 0.5f, Paint.GLOW);
-            ruck(m, 4.4f, -0.5f, 11.5f, 2.6f, Paint.CAMO);
         }
     }
 
@@ -119,7 +157,6 @@ public final class Designs {
         m.caps = false;
         Head h = s.head;
         m.grow = 1.16f;
-        boolean eyes = m.goggles && (s == ArmorSet.DESERT || s == ArmorSet.US_MARINE || s == ArmorSet.URBAN);
         if (h == Head.SSH || h == Head.STAHL || h == Head.COMBAT || h == Head.NVG || h == Head.RATNIK || h == Head.RIOT || h == Head.TUNNEL)
             m.shell(0, -4, 0, 3.62f, 3.62f, 3.62f, 14, -12, 90, -8, 188, Paint.DARK);
         if (h == Head.SSH || h == Head.STAHL || h == Head.COMBAT || h == Head.NVG || h == Head.RATNIK || h == Head.RIOT || h == Head.TUNNEL || h == Head.TANKER)
@@ -190,18 +227,7 @@ public final class Designs {
             m.box(4.6f, -0.8f, -3.2f, 0.2f, 0.2f, 1.6f, Paint.DARK);
             m.box(0, -0.2f, 0, 4.2f, 0.3f, 1, Paint.DARK);
             m.box(0, -5.6f, 5.2f, 2, 1.2f, 0.6f, Paint.ACCENT);
-            if (h == Head.NVG) {
-                m.box(0, -8.2f, -5.5f, 0.5f, 1, 0.5f, Paint.DARK);
-                m.box(0, -8.8f, -6.2f, 2.4f, 0.4f, 0.4f, Paint.DARK);
-                for (int i = -1; i <= 1; i += 2) {
-                    m.blob(i * 1.3f, -8.6f, -6.9f, 0.8f, 0.8f, 1.6f, 4, Paint.DARK);
-                    m.blob(i * 3.1f, -8.4f, -6.6f, 0.7f, 0.7f, 1.3f, 4, Paint.DARK);
-                    m.blob(i * 1.3f, -8.6f, -8.5f, 0.55f, 0.55f, 0.15f, 2, Paint.VISOR);
-                    m.blob(i * 3.1f, -8.4f, -7.9f, 0.45f, 0.45f, 0.15f, 2, Paint.VISOR);
-                }
-            } else {
-                if (eyes) goggles(m, 5.75f, 5.95f, -6.6f, 1.25f);
-            }
+            if (h == Head.NVG) m.box(0, -8.2f, -5.5f, 0.5f, 1, 0.5f, Paint.DARK);
         } else if (h == Head.RATNIK) {
             m.shell(0, -4.8f, 0, 5.1f, 4.7f, 5.3f, 3.2f, -90, 0, -180, 180, Paint.CAMO);
             m.shell(0, -4.8f, 0, 5.1f, 4.2f, 5.3f, 3.2f, 0, 40, -10, 190, Paint.CAMO);
@@ -235,7 +261,6 @@ public final class Designs {
             m.shell(0, -4, 0, 4.4f, 4.4f, 4.4f, 9, -90, -15, -180, 180, Paint.DARK);
             m.shell(0, -4, 0, 4.4f, 4.4f, 4.4f, 9, 15, 90, -180, 180, Paint.DARK);
             m.shell(0, -4, 0, 4.4f, 4.4f, 4.4f, 9, -15, 15, -55, 235, Paint.DARK);
-            if (eyes) goggles(m, 5.05f, 5.15f, -4, 1.1f);
             m.blob(0, -1.7f, -4.4f, 1.9f, 1.4f, 0.8f, 3, Paint.ACCENT);
             for (int i = -1; i <= 1; i += 2) m.blob(i * 2.1f, -1.2f, -4.6f, 1, 1, 0.8f, 2.5f, Paint.DARK);
             m.box(4.7f, -3.8f, 0, 0.6f, 1.5f, 1.3f, Paint.DARK);
@@ -327,7 +352,6 @@ public final class Designs {
         } else {
             heavyBody(m, c == Chest.JUGG);
         }
-        if (c != Chest.SUIT) backpack(m, s);
     }
 
     private static void vest(Mesh m, ArmorSet s) {
@@ -422,10 +446,6 @@ public final class Designs {
         m.tube(side * 4.6f, -3.7f, -2.5f, 3, 0.16f, 0.16f, 0.16f, 0.16f, 2, Paint.DARK);
     }
 
-    private static void sack(Mesh m, float w, float top, float bot, float depth, float n, Paint p) {
-        ruck(m, w * 1.08f, top, bot + 0.5f, depth * 1.1f, p);
-    }
-
     private static void roll(Mesh m, float y, float z, float w, Paint p) {
         m.blob(0, y, z, w, 1.4f, 1.4f, 3, p);
         for (int i = -1; i <= 1; i += 2) m.box(i * w * 0.55f, y, z, 0.3f, 1.5f, 1.5f, Paint.DARK);
@@ -434,11 +454,6 @@ public final class Designs {
     private static void pouch(Mesh m, float x, float y, float z, float w, float h, float d, Paint p) {
         m.box(x, y, z, w, h, d, p);
         m.box(x, y - h * 0.6f, z, w * 1.08f, h * 0.18f, d * 1.08f, Paint.ACCENT);
-    }
-
-    private static void backpack(Mesh m, ArmorSet s) {
-        if (s == ArmorSet.NATO || s == ArmorSet.UA_MM14 || s == ArmorSet.BRITISH) ruck(m, 4.6f, -1.4f, 12, 2.9f, Paint.CAMO);
-        else if (s == ArmorSet.US_MARINE || s == ArmorSet.ARCTIC) ruck(m, 5, -2, 12.5f, 3.1f, Paint.CAMO);
     }
 
     private static void heavyBody(Mesh m, boolean jug) {
@@ -519,6 +534,11 @@ public final class Designs {
             m.tube(x, 0, 5.5f, 9, 3, 3, 2.8f, 2.8f, 6, Paint.CAMO);
         }
         if (s.chest == Chest.GHILLIE) cloak(m, x, 0, -2.4f, 8, 2.7f, 2.7f, 8, 14, 3.2f);
+    }
+
+    /** Пояс поножей. */
+    public static void hips(Mesh m) {
+        m.tube(0, 0, 9.5f, 12.3f, 4.35f, 2.4f, 4.35f, 2.4f, 6, Paint.DARK);
     }
 
     public static void legging(Mesh m, ArmorSet s, int side) {

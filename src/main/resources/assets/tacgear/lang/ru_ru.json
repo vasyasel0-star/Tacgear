@@ -123,5 +123,11 @@
  "item.tacgear.police_helmet": "Полиция США: шлем",
  "item.tacgear.police_chestplate": "Полиция США: нагрудник",
  "item.tacgear.police_leggings": "Полиция США: поножи",
- "item.tacgear.police_boots": "Полиция США: ботинки"
+ "item.tacgear.police_boots": "Полиция США: ботинки",
+ "item.tacgear.backpack": "Тактический рюкзак",
+ "key.tacgear.goggles": "Очки / тепловизор",
+ "key.categories.tacgear": "Тактическая броня",
+ "message.tacgear.no_goggles": "На этом шлеме нет тепловизора",
+ "tooltip.tacgear.thermal": "Тепловизор: клавиша %s",
+ "tooltip.tacgear.heavy": "Полный комплект: замедление"
 }

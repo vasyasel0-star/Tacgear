@@ -1,0 +1,85 @@
+package com.tacgear.client;
+
+import com.tacgear.Network;
+import com.tacgear.TacGear;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
+
+@Mod.EventBusSubscriber(modid = TacGear.ID, value = Dist.CLIENT)
+public final class ClientEvents {
+    private ClientEvents() {}
+
+    private static final Set<Object> LAYERED = Collections.newSetFromMap(new WeakHashMap<>());
+
+    @SubscribeEvent
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void beforeRender(RenderLivingEvent.Pre event) {
+        LivingEntityRenderer renderer = event.getRenderer();
+        EntityModel model = renderer.getModel();
+        if (LAYERED.add(renderer)) {
+            if (model instanceof HumanoidModel) renderer.addLayer(new BackpackLayer(renderer));
+            renderer.addLayer(new ThermalLayer(renderer));
+        }
+        LivingEntity entity = event.getEntity();
+        if (entity instanceof Player && model instanceof HumanoidModel<?> humanoid && GoggleState.moving(entity)) {
+            humanoid.rightArmPose = ArmPoses.ADJUST;
+        }
+    }
+
+    @SubscribeEvent
+    public static void clientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getInstance();
+        while (ModClientEvents.GOGGLES_KEY.consumeClick()) {
+            if (mc.player == null) continue;
+            if (GoggleState.hasThermalHelmet(mc.player)) Network.toggleGoggles();
+            else mc.player.displayClientMessage(Component.translatable("message.tacgear.no_goggles"), true);
+        }
+        Thermal.tick();
+    }
+
+    @SubscribeEvent
+    public static void overlay(RenderGuiEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !mc.options.getCameraType().isFirstPerson()) return;
+        GuiGraphics g = event.getGuiGraphics();
+        int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
+        float p = GoggleState.progress(mc.player);
+        if (p > 0 && p < 1) {
+            // окуляры опускаются на глаза (или поднимаются)
+            int size = h / 3, y = (int) (-size + p * (h / 2f + size / 2f));
+            g.fill(w / 2 - size - 8, y, w / 2 - 8, y + size, 0xF0101210);
+            g.fill(w / 2 + 8, y, w / 2 + size + 8, y + size, 0xF0101210);
+            g.fill(w / 2 - 8, y + size / 3, w / 2 + 8, y + size / 2, 0xF0101210);
+        } else if (p >= 1) {
+            // затемнение по краям окуляра и строки развёртки
+            float rx = w * 0.56f, ry = h * 0.66f;
+            for (int y = 0; y < h; y += 2) {
+                float dy = (y + 1 - h / 2f) / ry;
+                int edge = (int) (w / 2f - rx * Math.sqrt(Math.max(0, 1 - dy * dy)));
+                if (edge > 0) {
+                    g.fill(0, y, edge, y + 2, 0xE0000000);
+                    g.fill(w - edge, y, w, y + 2, 0xE0000000);
+                }
+                if (y % 4 == 0) g.fill(0, y, w, y + 1, 0x18000000);
+            }
+            g.drawString(mc.font, "THERMAL", 8, 8, 0xFF7CFF7C);
+        }
+    }
+}

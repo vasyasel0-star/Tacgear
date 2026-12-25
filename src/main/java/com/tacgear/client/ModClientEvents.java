@@ -1,0 +1,28 @@
+package com.tacgear.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.tacgear.TacGear;
+import net.minecraft.client.KeyMapping;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+
+@Mod.EventBusSubscriber(modid = TacGear.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+public final class ModClientEvents {
+    private ModClientEvents() {}
+
+    static final KeyMapping GOGGLES_KEY =
+            new KeyMapping("key.tacgear.goggles", InputConstants.KEY_G, "key.categories.tacgear");
+
+    @SubscribeEvent
+    public static void keys(RegisterKeyMappingsEvent event) {
+        event.register(GOGGLES_KEY);
+    }
+
+    @SubscribeEvent
+    public static void setup(FMLClientSetupEvent event) {
+        event.enqueueWork(ArmPoses::init);
+    }
+}
