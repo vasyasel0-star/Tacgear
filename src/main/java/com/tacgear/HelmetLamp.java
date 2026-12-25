@@ -10,12 +10,13 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
-/** Динамический свет фонаря: невидимый блок света следует за головой игрока. */
+/** Динамический свет фонаря и зажигалки: невидимый блок света следует за головой игрока. */
 public final class HelmetLamp {
     private HelmetLamp() {}
 
     static boolean isOn(Player p) {
-        return p.isAlive() && !p.isSpectator() && TacArmorItem.lampOn(p.getItemBySlot(EquipmentSlot.HEAD));
+        return p.isAlive() && !p.isSpectator()
+                && (TacArmorItem.lampOn(p.getItemBySlot(EquipmentSlot.HEAD)) || LighterItem.burning(p));
     }
 
     private static boolean canHold(Level level, BlockPos pos) {

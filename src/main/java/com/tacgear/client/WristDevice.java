@@ -34,6 +34,10 @@ final class WristDevice {
         return open && e == Minecraft.getInstance().player;
     }
 
+    static boolean visible() {
+        return raise > 0;
+    }
+
     static void toggle(Minecraft mc) {
         if (!worn(mc.player)) {
             mc.player.displayClientMessage(Component.translatable("message.tacgear.no_wrist"), true);
@@ -46,20 +50,22 @@ final class WristDevice {
     static void tick(Minecraft mc) {
         if (mc.player == null || !worn(mc.player)) open = false;
         last = raise;
-        raise = Mth.clamp(raise + (open ? 0.14f : -0.18f), 0, 1);
+        raise = Mth.clamp(raise + (open ? 0.085f : -0.11f), 0, 1);
     }
 
-    /** Левая рука выезжает снизу и показывает экран. Возвращает true, пока прибор виден. */
+    /** Рука сгибается в локте и поворачивает запястье к глазам. Возвращает true, пока прибор виден. */
     static boolean render(PoseStack pose, MultiBufferSource buffers, int light, LocalPlayer player, int right, float partial) {
-        float t = GearAnim.smooth(Mth.lerp(partial, last, raise));
+        float t = Mth.lerp(partial, last, raise);
         if (t <= 0) return false;
-        Vector3f hand = new Vector3f(right * 0.25f, -0.19f - (1 - t) * 0.6f, -0.76f);
-        Vector3f dir = new Vector3f(right * 0.92f, 0.3f + (1 - t) * 0.5f, -0.25f);
-        Vector3f back = new Vector3f(0, -0.25f, -1);
+        float[] k = GearAnim.wrist(t);
+        float breath = Mth.sin((player.tickCount + partial) * 0.08f) * 0.005f;
+        Vector3f hand = new Vector3f(right * k[0], k[1] + breath, k[2]);
+        Vector3f dir = new Vector3f(right * k[3], k[4], k[5]);
+        Vector3f back = new Vector3f(right * k[6], k[7], k[8]);
         // у левши экран остаётся читаемым: модель руки выбирается по стороне
         Hands.arm(pose, buffers, light, player, right, hand, dir, back, 0.7f, p -> {
             Hands.mesh(p, buffers, light, Hands.GEAR, "wrist", Gear::wrist);
-            screen(p, buffers, player, right);
+            if (t > 0.75f) screen(p, buffers, player, right); // экран включается, когда рука поднята
         });
         return true;
     }

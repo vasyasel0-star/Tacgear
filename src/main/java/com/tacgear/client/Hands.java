@@ -39,6 +39,11 @@ final class Hands {
         return new Quaternionf().setFromNormalized(new Matrix3f(a, b, c));
     }
 
+    /** Предмет стоит вдоль axis лицом к камере. */
+    static Quaternionf grip(Vector3f at, Vector3f axis) {
+        return basis(axis, new Vector3f(at).negate());
+    }
+
     static void mesh(PoseStack pose, MultiBufferSource buffers, int light, ResourceLocation texture,
                      String key, Consumer<Mesh> design) {
         MeshRender.emit(Geometry.get(key, false, design), pose,
@@ -51,6 +56,12 @@ final class Hands {
      */
     static void arm(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, int side,
                     Vector3f hand, Vector3f dir, Vector3f back, float thick, Consumer<PoseStack> onArm) {
+        arm(pose, buffers, light, player, side, hand, dir, back, thick, 1.5f, onArm);
+    }
+
+    /** length растягивает руку вдоль, чтобы при выпадах обрез у плеча не попадал в кадр. */
+    static void arm(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, int side,
+                    Vector3f hand, Vector3f dir, Vector3f back, float thick, float length, Consumer<PoseStack> onArm) {
         PlayerRenderer renderer = (PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher()
                 .<AbstractClientPlayer>getRenderer(player);
         PlayerModel<AbstractClientPlayer> model = renderer.getModel();
@@ -60,8 +71,8 @@ final class Hands {
         pose.pushPose();
         pose.translate(hand.x, hand.y, hand.z);
         pose.mulPose(basis(dir, back));
-        pose.scale(thick, thick * 1.5f, thick); // предплечье длиннее, чтобы конец руки не попадал в кадр
-        pose.translate(-center / 16f, -8.6f / 16f, 0);
+        pose.scale(thick, thick * length, thick); // предплечье длиннее, чтобы конец руки не попадал в кадр
+        pose.translate(-center / 16f, -(10 - 2.1f / length) / 16f, 0); // кисть выступает за hand одинаково
         VertexConsumer skin = buffers.getBuffer(RenderType.entityTranslucent(player.getSkinTextureLocation()));
         part(right ? model.rightArm : model.leftArm, pose, skin, light);
         part(right ? model.rightSleeve : model.leftSleeve, pose, skin, light);
@@ -74,6 +85,15 @@ final class Hands {
         pose.popPose();
     }
 
+    private static void part(ModelPart part, PoseStack pose, VertexConsumer buffer, int light) {
+        PartPose old = part.storePose();
+        boolean visible = part.visible;
+        part.loadPose(PartPose.ZERO);
+        part.visible = true;
+        part.render(pose, buffer, light, OverlayTexture.NO_OVERLAY);
+        part.loadPose(old);
+        part.visible = visible;
+    }
     private static void part(ModelPart part, PoseStack pose, VertexConsumer buffer, int light) {
         PartPose old = part.storePose();
         boolean visible = part.visible;

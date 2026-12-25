@@ -16,6 +16,11 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> MEDKIT_OPEN = add("medkit_open");
     public static final RegistryObject<SoundEvent> BANDAGE = add("bandage");
 
+    public static final RegistryObject<SoundEvent> LIGHTER_OPEN = add("lighter_open");
+    public static final RegistryObject<SoundEvent> LIGHTER_CLOSE = add("lighter_close");
+    public static final RegistryObject<SoundEvent> LIGHTER_STRIKE = add("lighter_strike");
+    public static final RegistryObject<SoundEvent> LIGHTER_BURN = add("lighter_burn");
+
     private static RegistryObject<SoundEvent> add(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(TacGear.ID, name)));
     }

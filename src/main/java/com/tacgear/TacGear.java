@@ -44,6 +44,8 @@ public class TacGear {
     public static final RegistryObject<Item> KNIFE = ITEMS.register("combat_knife", KnifeItem::new);
     public static final RegistryObject<Item> BINOCULARS = ITEMS.register("binoculars", BinocularItem::new);
 
+    public static final RegistryObject<Item> LIGHTER = ITEMS.register("lighter", LighterItem::new);
+
     static List<RegistryObject<Item>> armor() { return ALL; }
 
     static {
@@ -59,6 +61,7 @@ public class TacGear {
                     out.accept(MEDKIT.get());
                     out.accept(KNIFE.get());
                     out.accept(BINOCULARS.get());
+                    out.accept(LIGHTER.get());
                     ALL.forEach(item -> out.accept(item.get()));
                 })
                 .build());
@@ -75,6 +78,7 @@ public class TacGear {
         MinecraftForge.EVENT_BUS.register(Abilities.class);
         MinecraftForge.EVENT_BUS.register(Back.class);
         MinecraftForge.EVENT_BUS.register(HelmetLamp.class);
+        MinecraftForge.EVENT_BUS.register(LighterItem.Events.class);
         Network.register();
     }
 }

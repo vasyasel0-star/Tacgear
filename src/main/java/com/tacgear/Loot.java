@@ -32,7 +32,8 @@ public final class Loot {
                 .add(LootItem.lootTableItem(TacGear.HEADLAMP.get()).setWeight(8))
                 .add(LootItem.lootTableItem(TacGear.KNIFE.get()).setWeight(5))
                 .add(LootItem.lootTableItem(TacGear.BINOCULARS.get()).setWeight(4))
-                .add(EmptyLootItem.emptyItem().setWeight(69))
+                .add(LootItem.lootTableItem(TacGear.LIGHTER.get()).setWeight(6))
+                .add(EmptyLootItem.emptyItem().setWeight(63))
                 .build());
 
         // одна случайная часть брони: около 5%

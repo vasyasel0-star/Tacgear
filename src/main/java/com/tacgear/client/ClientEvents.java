@@ -67,6 +67,7 @@ public final class ClientEvents {
         Breathing.tick(mc);
         WristDevice.tick(mc);
         GearClient.tick(mc);
+        LighterRender.tick(mc);
     }
 
     @SubscribeEvent
