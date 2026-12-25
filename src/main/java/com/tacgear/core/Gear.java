@@ -48,6 +48,18 @@ public final class Gear {
         for (int s = -1; s <= 1; s += 2) m.blob(0, 5.85f, s * 0.93f, 0.3f, 0.3f, 0.1f, 2, Paint.VISOR);
     }
 
+    /** Прибор на левом предплечье, экран смотрит в -Z. */
+    public static void wrist(Mesh m) {
+        m.box(1, 1.8f, 0, 2.45f, 0.45f, 2.45f, Paint.DARK);          // ремни
+        m.box(1, 9, 0, 2.45f, 0.45f, 2.45f, Paint.DARK);
+        m.box(1, 5.4f, -2.55f, 2.9f, 3.75f, 0.45f, Paint.CAMO);      // корпус
+        m.box(1, 5.4f, -3.0f, 2.45f, 3.3f, 0.06f, Paint.DARK);       // экран
+        for (int s = -1; s <= 1; s += 2)
+            for (int e = -1; e <= 1; e += 2) m.blob(1 + s * 2.6f, 5.4f + e * 3.45f, -3.0f, 0.22f, 0.22f, 0.15f, 2, Paint.VISOR);
+        m.blob(4, 7.5f, -2.5f, 0.45f, 0.55f, 0.45f, 2, Paint.VISOR);
+        m.blob(4, 3.3f, -2.5f, 0.35f, 0.35f, 0.35f, 2, Paint.GLOW);
+    }
+
     /** Чёрный призменный бинокль: объективы в -Y, верх в -Z. */
     public static void binoculars(Mesh m) {
         m.lod = 1.5f;

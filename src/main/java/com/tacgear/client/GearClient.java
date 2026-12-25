@@ -3,6 +3,10 @@ package com.tacgear.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.tacgear.BinocularItem;
+import com.tacgear.KnifeItem;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import org.joml.Vector3f;
 import com.tacgear.TacGear;
 import com.tacgear.core.Gear;
 import com.tacgear.core.GearAnim;
@@ -59,60 +63,35 @@ public final class GearClient {
         }
     }
 
-    private static void apply(PoseStack pose, float[] a, int side) {
-        pose.translate(side * a[0], a[1], a[2]);
-        pose.mulPose(Axis.YP.rotationDegrees(side * a[4]));
-        pose.mulPose(Axis.XP.rotationDegrees(a[3]));
-        pose.mulPose(Axis.ZP.rotationDegrees(side * a[5]));
-    }
+    public static IClientItemExtensions knife() { return extensions(true); }
 
-    public static IClientItemExtensions knife() {
+    public static IClientItemExtensions binoculars() { return extensions(false); }
+
+    /** Модель предмета в инвентаре и от третьего лица. */
+    private static IClientItemExtensions extensions(boolean knife) {
         return new IClientItemExtensions() {
             private Renderer renderer;
 
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                if (renderer == null) renderer = new Renderer(true);
+                if (renderer == null) renderer = new Renderer(knife);
                 return renderer;
-            }
-
-            @Override
-            public boolean applyForgeHandTransform(PoseStack pose, LocalPlayer player, HumanoidArm arm, ItemStack stack,
-                                                   float partialTick, float equip, float swing) {
-                int side = arm == HumanoidArm.RIGHT ? 1 : -1;
-                if (arm == player.getMainArm()) {
-                    // каждый новый удар берёт следующее движение из серии
-                    if (swing > 0 && (lastSwing == 0 || swing < lastSwing - 0.3f)) combo++;
-                    lastSwing = swing;
-                }
-                pose.translate(side * 0.56f, -0.52f - equip * 0.6f, -0.72f);
-                apply(pose, GearAnim.knife(combo, swing), side);
-                pose.mulPose(Axis.XP.rotationDegrees(equip * 180));
-                return true;
             }
         };
     }
 
-    public static IClientItemExtensions binoculars() {
-        return new IClientItemExtensions() {
-            private Renderer renderer;
+    private static final int SWING_TICKS = 10;
+    private static int swingAge = SWING_TICKS;
 
-            @Override
-            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                if (renderer == null) renderer = new Renderer(false);
-                return renderer;
-            }
-
-            @Override
-            public boolean applyForgeHandTransform(PoseStack pose, LocalPlayer player, HumanoidArm arm, ItemStack stack,
-                                                   float partialTick, float equip, float swing) {
-                int side = arm == HumanoidArm.RIGHT ? 1 : -1;
-                float t = player.getUseItem() == stack ? raise(player, partialTick) : 0;
-                pose.translate(0, -equip * 0.6f, 0);
-                apply(pose, GearAnim.binoculars(t), side);
-                return true;
-            }
-        };
+    static void tick(Minecraft mc) {
+        if (mc.player == null || mc.isPaused()) return;
+        if (swingAge < SWING_TICKS) swingAge++;
+        // swingTime = 0 сразу после начала нового взмаха
+        if (mc.player.swinging && mc.player.swingTime <= 1 && swingAge > 3
+                && mc.player.getMainHandItem().getItem() instanceof KnifeItem) {
+            combo++;
+            swingAge = 0;
+        }
     }
 
     private static float raise(LocalPlayer p, float partial) {
@@ -132,7 +111,68 @@ public final class GearClient {
 
     @SubscribeEvent
     public static void hand(RenderHandEvent event) {
-        if (looking()) event.setCanceled(true);
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || player.isInvisible()) return;
+        if (looking()) {
+            event.setCanceled(true);
+            return;
+        }
+        boolean main = event.getHand() == InteractionHand.MAIN_HAND;
+        int right = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+        PoseStack pose = event.getPoseStack();
+        MultiBufferSource buffers = event.getMultiBufferSource();
+        int light = event.getPackedLight();
+        float partial = event.getPartialTick();
+        float down = main ? event.getEquipProgress() * 0.7f : 0;
+
+        // прибор занимает вторую руку
+        if (!main && WristDevice.render(pose, buffers, light, player, right, partial)) {
+            event.setCanceled(true);
+            return;
+        }
+        if (player.getMainHandItem().getItem() instanceof BinocularItem) {
+            event.setCanceled(true);
+            if (main) drawBinoculars(pose, buffers, light, player, raise(player, partial), down);
+        } else if (main && player.getMainHandItem().getItem() instanceof KnifeItem) {
+            event.setCanceled(true);
+            drawKnife(pose, buffers, light, player, right, partial, down);
+        }
+    }
+
+    private static Vector3f v(float[] a, int i, int side) {
+        return new Vector3f(side * a[i], a[i + 1], a[i + 2]);
+    }
+
+    private static void drawKnife(PoseStack pose, MultiBufferSource buffers, int light, LocalPlayer player,
+                                  int right, float partial, float down) {
+        float t = swingAge >= SWING_TICKS ? 0 : (swingAge + partial) / SWING_TICKS;
+        float[] a = GearAnim.knife(combo, t);
+        Vector3f hand = v(a, 0, right);
+        hand.y += Mth.sin((player.tickCount + partial) * 0.08f) * 0.006f - down; // дыхание и доставание
+        Vector3f dir = v(a, 3, right), blade = v(a, 6, right);
+        Hands.arm(pose, buffers, light, player, -right, hand, dir, new Vector3f(0, -0.3f, -1), 0.6f, null);
+        pose.pushPose();
+        pose.translate(hand.x, hand.y, hand.z);
+        pose.mulPose(Hands.basis(blade.negate(), new Vector3f(0.45f * right, 0, 1)));
+        pose.scale(0.55f, 0.55f, 0.55f);
+        pose.translate(0, -2 / 16f, 0);
+        Hands.mesh(pose, buffers, light, Hands.GEAR, "knife", Gear::knife);
+        pose.popPose();
+    }
+
+    private static void drawBinoculars(PoseStack pose, MultiBufferSource buffers, int light, LocalPlayer player,
+                                       float raise, float down) {
+        float t = GearAnim.smooth(raise);
+        Vector3f c = new Vector3f(0, Mth.lerp(t, -0.34f, -0.03f) - down, Mth.lerp(t, -0.8f, -0.42f));
+        for (int s = -1; s <= 1; s += 2)
+            Hands.arm(pose, buffers, light, player, -s, new Vector3f(c).add(s * 0.23f, -0.07f, 0.02f),
+                    new Vector3f(-s * 0.55f, 0.8f, -0.12f), new Vector3f(s * 0.6f, -0.2f, -1), 0.55f, null);
+        pose.pushPose();
+        pose.translate(c.x, c.y, c.z);
+        pose.mulPose(Hands.basis(new Vector3f(0, Mth.lerp(t, -0.35f, 0), 1), new Vector3f(0, -1, Mth.lerp(t, -0.35f, 0))));
+        pose.scale(0.55f, 0.55f, 0.55f);
+        Hands.mesh(pose, buffers, light, Hands.GEAR, "binoculars", Gear::binoculars);
+        pose.popPose();
     }
 
     /** Два круглых окуляра, прицельная сетка и дальность. */

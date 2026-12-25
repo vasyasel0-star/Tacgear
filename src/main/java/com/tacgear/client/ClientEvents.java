@@ -66,6 +66,7 @@ public final class ClientEvents {
         Thermal.tick();
         Breathing.tick(mc);
         WristDevice.tick(mc);
+        GearClient.tick(mc);
     }
 
     @SubscribeEvent
@@ -76,7 +77,6 @@ public final class ClientEvents {
         int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
         GearClient.overlay(g, w, h, event.getPartialTick());
         Breathing.overlay(g, w, h);
-        WristDevice.overlay(g, mc, w, h, event.getPartialTick());
         if (mc.player.isUsingItem() && mc.player.getUseItem().getItem() instanceof com.tacgear.MedkitItem) {
             int done = 80 * (com.tacgear.MedkitItem.USE_TICKS - mc.player.getUseItemRemainingTicks()) / com.tacgear.MedkitItem.USE_TICKS;
             g.fill(w / 2 - 41, h / 2 + 19, w / 2 + 41, h / 2 + 24, 0xA0000000);

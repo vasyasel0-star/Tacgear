@@ -4,7 +4,13 @@ import com.tacgear.ModSounds;
 import com.tacgear.TacArmorItem;
 import com.tacgear.core.ArmorSet;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.tacgear.core.Gear;
+import com.tacgear.core.GearAnim;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import org.joml.Vector3f;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -43,34 +49,41 @@ final class WristDevice {
         raise = Mth.clamp(raise + (open ? 0.14f : -0.18f), 0, 1);
     }
 
-    static void overlay(GuiGraphics g, Minecraft mc, int w, int h, float partial) {
-        float t = Mth.lerp(partial, last, raise);
-        if (t <= 0 || mc.level == null) return;
-        float k = t * t * (3 - 2 * t);
-        g.pose().pushPose();
-        g.pose().translate(w * 0.27f, h + 90 - k * 165, 0);
-        g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-8 - (1 - k) * 35));
-        // рукав, перчатка и ремни
-        g.fill(-48, -52, 48, 140, 0xFF4A4432);
-        g.fill(-48, -52, -36, 140, 0xFF39342A);
-        g.fill(-40, -84, 40, -52, 0xFF24221E);
-        for (int i = 0; i < 4; i++) g.fill(-38 + i * 20, -100, -22 + i * 20, -84, 0xFF2C2925);
-        g.fill(-58, -34, 58, -26, 0xFF17150F);
-        g.fill(-58, 30, 58, 38, 0xFF17150F);
-        // корпус и экран
-        g.fill(-55, -44, 55, 46, 0xFF22241F);
-        g.fill(-55, -44, 55, -41, 0xFF5A5D50);
-        g.fill(-49, -37, 49, 37, 0xFF06180A);
-        g.fill(42, 39, 47, 44, 0xFFE0A020);
-        long day = mc.level.getDayTime() % 24000;
-        String time = String.format(Locale.ROOT, "%02d:%02d", (day / 1000 + 6) % 24, day % 1000 * 60 / 1000);
-        int green = 0xFF78FF78;
-        g.drawString(mc.font, time, -44, -32, green, false);
-        g.drawString(mc.font, mc.player.getDirection().getName().substring(0, 1).toUpperCase(Locale.ROOT), 36, -32, green, false);
-        g.fill(-44, -21, 44, -20, 0x8078FF78);
-        double[] xyz = {mc.player.getX(), mc.player.getY(), mc.player.getZ()};
-        for (int i = 0; i < 3; i++)
-            g.drawString(mc.font, "XYZ".charAt(i) + String.format(Locale.ROOT, ": %.1f", xyz[i]), -44, -15 + i * 16, green, false);
-        g.pose().popPose();
+    /** Левая рука выезжает снизу и показывает экран. Возвращает true, пока прибор виден. */
+    static boolean render(PoseStack pose, MultiBufferSource buffers, int light, LocalPlayer player, int right, float partial) {
+        float t = GearAnim.smooth(Mth.lerp(partial, last, raise));
+        if (t <= 0) return false;
+        Vector3f hand = new Vector3f(right * 0.25f, -0.19f - (1 - t) * 0.6f, -0.76f);
+        Vector3f dir = new Vector3f(right * 0.92f, 0.3f + (1 - t) * 0.5f, -0.25f);
+        Vector3f back = new Vector3f(0, -0.25f, -1);
+        // у левши экран остаётся читаемым: модель руки выбирается по стороне
+        Hands.arm(pose, buffers, light, player, right, hand, dir, back, 0.7f, p -> {
+            Hands.mesh(p, buffers, light, Hands.GEAR, "wrist", Gear::wrist);
+            screen(p, buffers, player, right);
+        });
+        return true;
+    }
+
+    private static void screen(PoseStack pose, MultiBufferSource buffers, LocalPlayer player, int right) {
+        Minecraft mc = Minecraft.getInstance();
+        long day = player.level().getDayTime() % 24000;
+        String[] lines = {
+                String.format(Locale.ROOT, "%02d:%02d  %s", (day / 1000 + 6) % 24, day % 1000 * 60 / 1000,
+                        player.getDirection().getName().substring(0, 1).toUpperCase(Locale.ROOT)),
+                String.format(Locale.ROOT, "X %.1f", player.getX()),
+                String.format(Locale.ROOT, "Y %.1f", player.getY()),
+                String.format(Locale.ROOT, "Z %.1f", player.getZ())};
+        pose.pushPose();
+        // правша читает слева направо вдоль руки, левша — в обратную сторону
+        pose.translate((1 + right * 2.25f) / 16f, (5.4f - right * 3) / 16f, -3.1f / 16f);
+        pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(right * 90));
+        float s = 0.11f / 16;
+        pose.scale(s, s / 1.0f, s);
+        // рука растянута по длине в 1.5 раза — выравниваем буквы
+        pose.scale(1 / 1.5f, 1, 1);
+        for (int i = 0; i < lines.length; i++)
+            mc.font.drawInBatch(lines[i], 0, i * 10, 0xFF78FF78, false, pose.last().pose(), buffers,
+                    Font.DisplayMode.NORMAL, 0, 0xF000F0);
+        pose.popPose();
     }
 }
