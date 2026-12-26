@@ -9,6 +9,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -22,30 +24,38 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Палатка: ПКМ ставит здесь точку возрождения и даёт отдохнуть; в одиночной игре ночью пропускает ночь. */
+import javax.annotation.Nullable;
+
+/**
+ * Палатка: ПКМ ставит здесь точку возрождения, а ночью или в грозу персонаж ложится спать, как в кровати.
+ * FACING смотрит в сторону изголовья (вход с противоположной стороны).
+ */
 public class TentBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 6, 16);
+    public static final BooleanProperty OCCUPIED = BlockStateProperties.OCCUPIED;
+    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 16, 16);
 
     public TentBlock() {
         super(BlockBehaviour.Properties.of().strength(0.6f).sound(SoundType.WOOL).noOcclusion());
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(OCCUPIED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, OCCUPIED);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection());
     }
 
     @Override
@@ -56,6 +66,16 @@ public class TentBlock extends BaseEntityBlock {
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return Shapes.empty(); // внутрь можно зайти
+    }
+
+    @Override
+    public boolean isBed(BlockState state, BlockGetter level, BlockPos pos, @Nullable Entity sleeper) {
+        return true;
+    }
+
+    @Override
+    public void setBedOccupied(BlockState state, Level level, BlockPos pos, LivingEntity sleeper, boolean occupied) {
+        level.setBlock(pos, state.setValue(OCCUPIED, occupied), 3);
     }
 
     @Override
@@ -76,12 +96,18 @@ public class TentBlock extends BaseEntityBlock {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player instanceof ServerPlayer server && level instanceof ServerLevel world) {
-            server.setRespawnPosition(world.dimension(), pos, server.getYRot(), true, true);
-            server.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 0));
-            if (world.dimension() == Level.OVERWORLD && !world.isDay()) {
-                if (world.getServer().getPlayerCount() == 1) world.setDayTime((world.getDayTime() / 24000 + 1) * 24000);
-                else server.displayClientMessage(Component.translatable("message.tacgear.tent.night"), true);
+            if (state.getValue(OCCUPIED)) {
+                server.displayClientMessage(Component.translatable("block.minecraft.bed.occupied"), true);
+                return InteractionResult.CONSUME;
             }
+            float yaw = server.getYRot();
+            server.startSleepInBed(pos)
+                    .ifLeft(problem -> {
+                        if (problem.getMessage() != null) server.displayClientMessage(problem.getMessage(), true);
+                    })
+                    .ifRight(ok -> server.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 0)));
+            // forced: иначе игра не найдёт кровать при возрождении днём
+            server.setRespawnPosition(world.dimension(), pos, yaw, true, false);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

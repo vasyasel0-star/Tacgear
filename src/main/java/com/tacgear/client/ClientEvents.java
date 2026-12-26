@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -40,9 +41,27 @@ public final class ClientEvents {
         if (entity instanceof Player && model instanceof HumanoidModel<?> humanoid && GoggleState.moving(entity)) {
             humanoid.rightArmPose = ArmPoses.ADJUST;
         }
+        ShovelMotion.wrist = 0;
+        if (model instanceof HumanoidModel<?> humanoid) ShovelMotion.pose(entity, humanoid, event.getPartialTick());
         if (model instanceof HumanoidModel<?> humanoid && WristDevice.raised(entity)) {
             humanoid.leftArmPose = ArmPoses.WRIST;
         }
+    }
+
+    @SubscribeEvent
+    public static void afterRender(RenderLivingEvent.Post<?, ?> event) {
+        ShovelMotion.wrist = 0;
+    }
+
+    /** В палатке спят на полу, а не на высоте кровати. */
+    @SubscribeEvent
+    public static void sleeping(RenderPlayerEvent.Pre event) {
+        Player p = event.getEntity();
+        if (!p.isSleeping() || p.getSleepingPos().isEmpty()) return;
+        var state = p.level().getBlockState(p.getSleepingPos().get());
+        if (!(state.getBlock() instanceof com.tacgear.TentBlock)) return;
+        var head = state.getValue(com.tacgear.TentBlock.FACING);
+        event.getPoseStack().translate(head.getStepX() * 0.45, -0.42, head.getStepZ() * 0.45);
     }
 
     @SubscribeEvent
@@ -52,13 +71,13 @@ public final class ClientEvents {
         while (ModClientEvents.GOGGLES_KEY.consumeClick()) {
             if (mc.player == null) continue;
             if (GoggleState.hasThermalHelmet(mc.player)) Network.toggleGoggles();
-            else mc.player.displayClientMessage(Component.translatable("message.tacgear.no_goggles"), true);
+            else if (modHelmet(mc.player)) mc.player.displayClientMessage(Component.translatable("message.tacgear.no_goggles"), true);
         }
         while (ModClientEvents.LAMP_KEY.consumeClick()) {
             if (mc.player == null) continue;
             if (mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).getItem() instanceof com.tacgear.TacArmorItem item
                     && com.tacgear.core.Designs.hasLamp(item.set)) Network.toggleLamp();
-            else mc.player.displayClientMessage(Component.translatable("message.tacgear.no_lamp"), true);
+            else if (modHelmet(mc.player)) mc.player.displayClientMessage(Component.translatable("message.tacgear.no_lamp"), true);
         }
         while (ModClientEvents.WRIST_KEY.consumeClick()) {
             if (mc.player != null) WristDevice.toggle(mc);
@@ -67,6 +86,12 @@ public final class ClientEvents {
         Breathing.tick(mc);
         WristDevice.tick(mc);
         LighterRender.tick(mc);
+        ShovelMotion.tick(mc);
+    }
+
+    /** Подсказки об ошибках показываем только тем, кто носит шлем из мода. */
+    private static boolean modHelmet(Player p) {
+        return p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).getItem() instanceof com.tacgear.TacArmorItem;
     }
 
     @SubscribeEvent

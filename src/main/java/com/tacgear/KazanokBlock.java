@@ -10,6 +10,8 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.FireChargeItem;
+import net.minecraft.world.item.FlintAndSteelItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -32,18 +34,21 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+
 import javax.annotation.Nullable;
 
-/** Походный котелок: многоразовый костёр. ПКМ едой кладёт её, Shift+ПКМ пустой рукой гасит и разжигает. */
+/** Походный котелок: многоразовый переносной костёр. */
 public class KazanokBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 11, 15);
 
     public KazanokBlock() {
-        super(BlockBehaviour.Properties.of().strength(1.5f).sound(SoundType.LANTERN).noOcclusion()
+        super(BlockBehaviour.Properties.of().strength(0.5f).sound(SoundType.LANTERN).noOcclusion()
                 .lightLevel(state -> state.getValue(BlockStateProperties.LIT) ? 14 : 0));
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, true));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, false));
     }
 
     @Override
@@ -77,16 +82,20 @@ public class KazanokBlock extends BaseEntityBlock {
         return level.isClientSide ? null : createTickerHelper(type, TacGear.KAZANOK_ENTITY.get(), KazanokBlockEntity::cook);
     }
 
+    /**
+     * ПКМ пустой рукой тушит огонь, ПКМ едой кладёт её. Разжигание — в {@link Events}.
+     * Чтобы перенести котелок, его просто ломают.
+     */
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof KazanokBlockEntity be)) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
-        if (held.isEmpty() && player.isShiftKeyDown()) {
+        if (held.isEmpty()) {
+            if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+            if (!state.getValue(LIT)) return InteractionResult.PASS;
             if (!level.isClientSide) {
-                boolean lit = !state.getValue(LIT);
-                level.setBlock(pos, state.setValue(LIT, lit), 3);
-                level.playSound(null, pos, lit ? SoundEvents.FLINTANDSTEEL_USE : SoundEvents.FIRE_EXTINGUISH,
-                        SoundSource.BLOCKS, 0.8f, 1);
+                level.setBlock(pos, state.setValue(LIT, false), 3);
+                level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 1.2f);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -96,14 +105,46 @@ public class KazanokBlock extends BaseEntityBlock {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /** Разжигание зажигалкой из мода, огнивом или огненным шаром. Регистрируется в TacGear. */
+    public static final class Events {
+        private Events() {}
+
+        @SubscribeEvent
+        public static void ignite(PlayerInteractEvent.RightClickBlock event) {
+            Level level = event.getLevel();
+            BlockPos pos = event.getPos();
+            BlockState state = level.getBlockState(pos);
+            Player player = event.getEntity();
+            ItemStack held = event.getItemStack();
+            boolean flint = held.getItem() instanceof FlintAndSteelItem, charge = held.getItem() instanceof FireChargeItem,
+                    lighter = held.getItem() instanceof LighterItem;
+            if (!(state.getBlock() instanceof KazanokBlock) || player.isSpectator() || !(flint || charge || lighter)) return;
+            // забираем клик себе, чтобы рядом не появился обычный огонь
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
+            if (state.getValue(LIT) || player.isUnderWater() || level.isClientSide) return;
+            level.setBlock(pos, state.setValue(LIT, true), 3);
+            level.playSound(null, pos, lighter ? ModSounds.LIGHTER_STRIKE.get()
+                    : charge ? SoundEvents.FIRECHARGE_USE : SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.9f, 1);
+            if (flint) held.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(event.getHand()));
+            else if (charge && !player.getAbilities().instabuild) held.shrink(1);
+        }
+    }
+
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (!state.getValue(LIT)) return;
         double x = pos.getX() + 0.5, y = pos.getY(), z = pos.getZ() + 0.5;
-        if (random.nextInt(8) == 0)
-            level.playLocalSound(x, y, z, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS, 0.6f, 1, false);
+        if (random.nextInt(10) == 0)
+            level.playLocalSound(x, y, z, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS,
+                    0.5f + random.nextFloat(), random.nextFloat() * 0.7f + 0.6f, false);
+        if (random.nextInt(12) == 0)
+            level.addParticle(ParticleTypes.LAVA, x, y + 0.2, z, random.nextFloat() / 2, 5.0e-5, random.nextFloat() / 2);
         level.addParticle(ParticleTypes.SMOKE, x + random.nextDouble() * 0.3 - 0.15, y + 0.75,
                 z + random.nextDouble() * 0.3 - 0.15, 0, 0.03, 0);
+        if (random.nextInt(4) == 0)
+            level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, x + random.nextDouble() * 0.2 - 0.1,
+                    y + 0.9, z + random.nextDouble() * 0.2 - 0.1, 0, 0.05, 0);
     }
 
     @Override

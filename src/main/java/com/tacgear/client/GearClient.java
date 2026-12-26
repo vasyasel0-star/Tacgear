@@ -1,5 +1,6 @@
 package com.tacgear.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.tacgear.BinocularItem;
@@ -24,6 +25,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ComputeFovModifierEvent;
+import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
@@ -91,7 +93,19 @@ public final class GearClient {
 
     @SubscribeEvent
     public static void fov(ComputeFovModifierEvent event) {
-        if (looking()) event.setNewFovModifier(0.15f);
+        if (looking()) event.setNewFovModifier(ZOOM_FOV[zoom]);
+    }
+
+    private static final float[] ZOOM_FOV = {0.25f, 0.15f, 0.085f};
+    private static final String[] ZOOM_NAME = {"4x", "7x", "12x"};
+    private static int zoom = 1;
+
+    /** Колёсико меняет увеличение, пока смотрим в бинокль. */
+    @SubscribeEvent
+    public static void scroll(InputEvent.MouseScrollingEvent event) {
+        if (!looking() || event.getScrollDelta() == 0) return;
+        zoom = Mth.clamp(zoom + (event.getScrollDelta() > 0 ? 1 : -1), 0, ZOOM_FOV.length - 1);
+        event.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -133,7 +147,7 @@ public final class GearClient {
         }
         if (event.getItemStack().getItem() instanceof com.tacgear.SapperShovelItem && main) {
             event.setCanceled(true);
-            CampRender.shovelHand(pose, buffers, light, player, right, partial, down);
+            CampRender.shovelHand(pose, buffers, light, player, right, partial);
             return;
         }
         if (player.getMainHandItem().getItem() instanceof BinocularItem) {
@@ -149,7 +163,7 @@ public final class GearClient {
     private static void drawBinoculars(PoseStack pose, MultiBufferSource buffers, int light, LocalPlayer player,
                                        float raise, float down) {
         float t = GearAnim.smooth(raise);
-        Vector3f c = new Vector3f(0, Mth.lerp(t, -0.34f, -0.03f) - down, Mth.lerp(t, -0.8f, -0.42f));
+        Vector3f c = new Vector3f(0, Mth.lerp(t, -0.24f, -0.03f) - down, Mth.lerp(t, -0.92f, -0.42f));
         for (int s = -1; s <= 1; s += 2)
             Hands.arm(pose, buffers, light, player, -s, new Vector3f(c).add(s * 0.23f, -0.07f, 0.02f),
                     new Vector3f(-s * 0.55f, 0.8f, -0.12f), new Vector3f(s * 0.6f, -0.2f, -1), 0.55f, null);
@@ -161,30 +175,36 @@ public final class GearClient {
         pose.popPose();
     }
 
-    /** Два круглых окуляра, прицельная сетка и дальность. */
+    private static final ResourceLocation SCOPE = new ResourceLocation(TacGear.ID, "textures/misc/scope.png");
+    private static final int SCOPE_W = 1024, SCOPE_H = 632;
+
+    /** Поле зрения бинокля: гладкая маска с виньеткой и сеткой, дальность, азимут и увеличение. */
     static void overlay(GuiGraphics g, int w, int h, float partial) {
         if (!looking()) return;
-        float r = h * 0.44f, off = r * 0.62f, cx = w / 2f, cy = h / 2f;
-        g.drawManaged(() -> {
-            for (int y = 0; y < h; y += 2) {
-                float dy = y + 1 - cy;
-                if (Math.abs(dy) >= r) {
-                    g.fill(0, y, w, y + 2, 0xFF000000);
-                    continue;
-                }
-                int half = (int) (off + Math.sqrt(r * r - dy * dy));
-                g.fill(0, y, (int) cx - half, y + 2, 0xFF000000);
-                g.fill((int) cx + half, y, w, y + 2, 0xFF000000);
-            }
-            int x = (int) cx, y = (int) cy;
-            g.fill(x - 40, y, x + 40, y + 1, 0xA0000000);
-            g.fill(x, y - 6, x + 1, y + 7, 0xA0000000);
-            for (int i = -40; i <= 40; i += 10) g.fill(x + i, y - 3, x + i + 1, y + 4, 0xA0000000);
-        });
+        int vh = (int) (h * 0.9f), vw = vh * SCOPE_W / SCOPE_H;
+        if (vw > w) {
+            vw = w;
+            vh = vw * SCOPE_H / SCOPE_W;
+        }
+        int x = (w - vw) / 2, y = (h - vh) / 2;
+        g.fill(0, 0, w, y, 0xFF000000);
+        g.fill(0, y + vh, w, h, 0xFF000000);
+        g.fill(0, y, x, y + vh, 0xFF000000);
+        g.fill(x + vw, y, w, y + vh, 0xFF000000);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        g.blit(SCOPE, x, y, vw, vh, 0, 0, SCOPE_W, SCOPE_H, SCOPE_W, SCOPE_H);
+        RenderSystem.disableBlend();
+
         Minecraft mc = Minecraft.getInstance();
-        var hit = mc.player.pick(256, partial, false);
+        var hit = mc.player.pick(512, partial, false);
         String range = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? "---"
                 : (int) hit.getLocation().distanceTo(mc.player.getEyePosition(partial)) + " m";
-        g.drawCenteredString(mc.font, range, (int) cx, (int) (cy + r * 0.55f), 0xFF9CFF9C);
+        int bearing = Math.floorMod(Math.round(mc.player.getViewYRot(partial)) + 180, 360);
+        String side = new String[]{"N", "NE", "E", "SE", "S", "SW", "W", "NW"}[(bearing + 22) / 45 % 8];
+        int color = 0xFF9CFF9C, cx = w / 2, cy = h / 2;
+        g.drawCenteredString(mc.font, side + " " + bearing + "\u00B0", cx, cy - (int) (vh * 0.36f), color);
+        g.drawCenteredString(mc.font, range, cx, cy + (int) (vh * 0.27f), color);
+        g.drawCenteredString(mc.font, ZOOM_NAME[zoom], cx, cy + (int) (vh * 0.36f), color);
     }
 }

@@ -1,6 +1,7 @@
 package com.tacgear.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.tacgear.CampBlockItem;
 import com.tacgear.KazanokBlock;
@@ -11,6 +12,7 @@ import com.tacgear.TentBlockEntity;
 import com.tacgear.core.Camp;
 import com.tacgear.core.Geometry;
 import com.tacgear.core.Mesh;
+import com.tacgear.core.ShovelAnim;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -18,11 +20,15 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -40,13 +46,15 @@ public final class CampRender {
             case "shovel" -> Camp::shovel;
             case "radio" -> Camp::radio;
             case "kazanok" -> Camp::kazanok;
-            case "fire" -> Camp::fire;
             default -> Camp::tent;
         };
         ResourceLocation texture = name.equals("shovel") || name.equals("radio") ? TOOLS : CAMP;
         MeshRender.emit(Geometry.get("camp_" + name, false, design), pose,
                 buffers.getBuffer(RenderType.entityCutoutNoCull(texture)), light, overlay, 1, 1, 1, 1);
     }
+
+    /** Где на черенке лежит кулак (пиксели модели). */
+    private static final float GRIP = 7;
 
     private static final class Items extends BlockEntityWithoutLevelRenderer {
         private final String fixed;
@@ -66,6 +74,13 @@ public final class CampRender {
             // модели блоков стоят на y = 0, поднимаем их середину в центр иконки
             if (name.equals("tent")) pose.scale(0.4f, 0.4f, 0.4f);
             if (name.equals("tent") || name.equals("kazanok")) pose.translate(0, 10 / 16f, 0);
+            if (name.equals("shovel") && ShovelMotion.wrist != 0 && (context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
+                    || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND)) {
+                // поворачиваем вокруг точки хвата, а не вокруг середины лопаты
+                pose.translate(0, GRIP / 16f, 0);
+                pose.mulPose(Axis.ZP.rotationDegrees(-ShovelMotion.wrist));
+                pose.translate(0, -GRIP / 16f, 0);
+            }
             mesh(pose, buffers, light, overlay, name);
             pose.popPose();
         }
@@ -99,12 +114,8 @@ public final class CampRender {
             pose.pushPose();
             pose.scale(1, -1, -1);
             mesh(pose, buffers, light, overlay, "kazanok");
-            if (be.getBlockState().getValue(KazanokBlock.LIT) && be.getLevel() != null) {
-                float time = (be.getLevel().getGameTime() % 24000) + partial;
-                pose.scale(1 + 0.06f * Mth.sin(time * 0.9f), 1 + 0.14f * Mth.sin(time * 0.55f), 1 + 0.06f * Mth.cos(time * 0.7f));
-                mesh(pose, buffers, 0xF000F0, overlay, "fire");
-            }
             pose.popPose();
+            if (be.getBlockState().getValue(KazanokBlock.LIT)) campfire(pose, buffers);
             for (int i = 0; i < be.items.size(); i++) {
                 ItemStack food = be.items.get(i);
                 if (food.isEmpty()) continue;
@@ -125,7 +136,7 @@ public final class CampRender {
         return (be, partial, pose, buffers, light, overlay) -> {
             pose.pushPose();
             pose.translate(0.5f, 0, 0.5f);
-            pose.mulPose(Axis.YP.rotationDegrees(-be.getBlockState().getValue(TentBlock.FACING).toYRot()));
+            pose.mulPose(Axis.YP.rotationDegrees(180 - be.getBlockState().getValue(TentBlock.FACING).toYRot()));
             pose.scale(1, -1, -1);
             mesh(pose, buffers, light, overlay, "tent");
             pose.popPose();
@@ -134,61 +145,82 @@ public final class CampRender {
 
     // ---------- лопата от первого лица ----------
 
-    /** {доля цикла, кисть x y z, направление к лотку x y z, поворот лотка}: замах, удар, отрыв, бросок. */
-    private static final float[][] DIG = {
-            {0, 0.30f, -0.34f, -0.60f, -0.30f, -0.05f, -1, 0},
-            {0.30f, 0.20f, -0.42f, -0.80f, -0.22f, -0.75f, -0.65f, 0},
-            {0.50f, 0.24f, -0.46f, -0.68f, -0.28f, -0.35f, -0.90f, 0},
-            {0.72f, 0.32f, -0.26f, -0.62f, -0.75f, 0.35f, -0.60f, 75},
-            {1, 0.30f, -0.34f, -0.60f, -0.30f, -0.05f, -1, 0}};
-    private static final float[] REST = {0, 0.40f, -0.44f, -0.70f, -0.18f, 0.75f, -0.64f, 0};
-
     private static float digging;
     private static long last;
 
     static void shovelHand(PoseStack pose, MultiBufferSource buffers, int light, LocalPlayer player, int right,
-                           float partial, float down) {
+                           float partial) {
         Minecraft mc = Minecraft.getInstance();
         boolean dig = mc.gameMode != null && mc.gameMode.isDestroying();
         long now = System.nanoTime();
         float seconds = Math.min(0.1f, (now - last) / 1e9f);
         last = now;
         digging = Mth.clamp(digging + (dig ? seconds : -seconds) * 6, 0, 1);
-        // копаем по кругу; одиночный удар проходит тот же цикл за один взмах
+
+        float strike = ShovelMotion.strike(player, partial);
         float swing = player.getAttackAnim(partial);
-        float cycle = dig || digging > 0 ? ((player.tickCount + partial) % 18) / 18 : swing;
-        float weight = Math.max(digging, swing > 0 ? Math.min(1, Mth.sin(swing * Mth.PI) * 2) : 0);
+        float[] v;
+        float support = 0; // насколько вторая рука взялась за черенок
+        if (strike >= 0) {
+            v = ShovelAnim.strike(ShovelMotion.variant(player), strike);
+            digging = 0;
+        } else {
+            // копаем по кругу; разовый взмах по блоку проходит тот же цикл один раз
+            float cycle = dig || digging > 0
+                    ? ((player.tickCount + partial) % ShovelAnim.DIG_TICKS) / ShovelAnim.DIG_TICKS : swing;
+            support = Math.max(digging, swing > 0 ? Math.min(1, Mth.sin(swing * Mth.PI) * 2) : 0);
+            float[] d = ShovelAnim.dig(cycle);
+            v = new float[7];
+            for (int i = 0; i < 7; i++) v[i] = Mth.lerp(support, ShovelAnim.REST[i], d[i]);
+        }
 
-        float[] a = DIG[0], b = DIG[1];
-        for (int i = 0; i + 1 < DIG.length; i++)
-            if (cycle >= DIG[i][0]) {
-                a = DIG[i];
-                b = DIG[i + 1];
-            }
-        float u = Mth.clamp((cycle - a[0]) / (b[0] - a[0]), 0, 1);
-        u = u * u * (3 - 2 * u);
-        float[] v = new float[8];
-        for (int i = 1; i < 8; i++) v[i] = Mth.lerp(weight, REST[i], Mth.lerp(u, a[i], b[i]));
-
-        Vector3f hand = new Vector3f(right * v[1], v[2] - down, v[3]);
-        Vector3f d = new Vector3f(right * v[4], v[5], v[6]).normalize();
+        float breath = Mth.sin((player.tickCount + partial) * 0.08f) * 0.004f;
+        float down = (1 - ShovelMotion.ready(player, partial)) * 0.6f;
+        Vector3f hand = new Vector3f(right * v[0], v[1] + breath - down, v[2]);
+        Vector3f d = new Vector3f(right * v[3], v[4], v[5]).normalize();
         float scale = 0.042f;
         Hands.arm(pose, buffers, light, player, -right, hand, new Vector3f(-right * 0.35f, 0.55f, -0.75f),
                 new Vector3f(right * 0.6f, -0.2f, -1), 0.6f, null);
-        if (player.getOffhandItem().isEmpty() && weight > 0.01f) {
-            Vector3f other = new Vector3f(d).mul(9.5f * scale).add(hand);
+        if (player.getOffhandItem().isEmpty() && support > 0.01f) {
+            Vector3f other = new Vector3f(d).mul(6.5f * scale).add(hand);
             Vector3f low = new Vector3f(-right * 0.45f, -0.95f, -0.6f);
-            Hands.arm(pose, buffers, light, player, right, low.lerp(other, weight),
+            Hands.arm(pose, buffers, light, player, right, low.lerp(other, support),
                     new Vector3f(right * 0.7f, 0.5f, -0.5f), new Vector3f(-right * 0.6f, -0.2f, -1), 0.6f, null);
         }
         Vector3f middle = new Vector3f(d).mul(10.5f * scale).add(hand);
-        Quaternionf turn = Hands.basis(new Vector3f(d).negate(), new Vector3f(0, -1, -0.45f));
+        Quaternionf turn = Hands.basis(new Vector3f(d).negate(), new Vector3f(0, -0.45f, 1));
         pose.pushPose();
         pose.translate(middle.x, middle.y, middle.z);
         pose.mulPose(turn);
-        pose.mulPose(Axis.YP.rotationDegrees(right * v[7]));
+        pose.mulPose(Axis.YP.rotationDegrees(right * v[6]));
         pose.scale(scale * 16, scale * 16, scale * 16);
         mesh(pose, buffers, light, OverlayTexture.NO_OVERLAY, "shovel");
         pose.popPose();
+    }
+
+    // ---------- огонь под котелком ----------
+
+    /** Огонь ванильного костра: два скрещённых квадрата с анимированной текстурой из атласа блоков. */
+    private static void campfire(PoseStack pose, MultiBufferSource buffers) {
+        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+                .apply(new ResourceLocation("block/campfire_fire"));
+        VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
+        for (int turn = 0; turn < 2; turn++) {
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotationDegrees(45 + turn * 90));
+            Matrix4f m = pose.last().pose();
+            Matrix3f n = pose.last().normal();
+            float w = 0.34f, low = 0.03f, high = 0.54f;
+            vertex(out, m, n, -w, high, sprite.getU0(), sprite.getV0());
+            vertex(out, m, n, -w, low, sprite.getU0(), sprite.getV1());
+            vertex(out, m, n, w, low, sprite.getU1(), sprite.getV1());
+            vertex(out, m, n, w, high, sprite.getU1(), sprite.getV0());
+            pose.popPose();
+        }
+    }
+
+    private static void vertex(VertexConsumer out, Matrix4f m, Matrix3f n, float x, float y, float u, float v) {
+        out.vertex(m, x, y, 0).color(255, 255, 255, 255).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
+                .uv2(0xF000F0).normal(n, 0, 1, 0).endVertex();
     }
 }

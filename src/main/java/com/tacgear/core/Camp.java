@@ -5,7 +5,7 @@ import com.tacgear.core.Mesh.Paint;
 /**
  * Лагерное снаряжение. Ось Y вниз.
  * misc/tools.png: CAMO дерево, DARK чёрный металл, ACCENT стёртая кромка, VISOR сталь, GLOW зелёный огонёк.
- * misc/camp.png: CAMO брезент, DARK копоть, ACCENT верёвка, VISOR металл, GLOW огонь.
+ * misc/camp.png: CAMO брезент, DARK копоть, ACCENT верёвка, VISOR металл, GLOW не используется.
  */
 public final class Camp {
     private Camp() {}
@@ -103,16 +103,7 @@ public final class Camp {
         return new float[]{c * p[1], p[0], s * p[1], c, p[0] > -7 ? 0.6f : 0, s};
     }
 
-    /** Языки пламени; включаются только у горящего костра. */
-    public static void fire(Mesh m) {
-        float[][] f = {{0, 0, 4.2f}, {2.2f, 1, 3}, {-2, 1.4f, 2.8f}, {0.6f, -2.2f, 3.2f}, {-1.6f, -1.4f, 2.4f}};
-        for (float[] t : f) {
-            m.tube(t[0], t[1], -1.5f - t[2] * 0.45f, -1.5f, 0.6f, 0.6f, 1.2f, 1.2f, 2, Paint.GLOW);
-            m.tube(t[0], t[1], -1.5f - t[2], -1.5f - t[2] * 0.45f, 0.02f, 0.02f, 0.6f, 0.6f, 2, Paint.GLOW);
-        }
-    }
-
-    /** Двускатная палатка: вход в -Z, ширина 28, высота 21, длина 38. */
+    /** Двускатная палатка: вход в -Z, изголовье в +Z, ширина 28, высота 21, длина 38. */
     public static void tent(Mesh m) {
         m.matte = true;
         float w = 14, h = -21, d = 19;
@@ -135,7 +126,7 @@ public final class Camp {
         for (int e = -1; e <= 1; e += 2) rod(m, 0, 0, e * d, 0, h - 1, e * d, 0.45f, Paint.VISOR);
         rod(m, 0, h, -d - 0.5f, 0, h, d + 0.5f, 0.4f, Paint.VISOR);
         m.box(0, -0.25f, 0, w - 0.3f, 0.25f, d - 0.3f, Paint.DARK);        // пол
-        m.box(-5, -1.3f, 3, 3.6f, 0.9f, 12, Paint.CAMO);                  // спальник
-        m.blob(-5, -2.4f, 12, 3, 1.2f, 2.4f, 4, Paint.ACCENT);
+        m.box(0, -1.3f, -1, 5.5f, 0.9f, 15, Paint.CAMO);                  // спальник по центру
+        m.blob(0, -2.5f, 11, 4, 1.1f, 2.6f, 4, Paint.ACCENT);             // подушка в изголовье
     }
 }

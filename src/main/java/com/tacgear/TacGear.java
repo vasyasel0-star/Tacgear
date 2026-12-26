@@ -37,8 +37,6 @@ public class TacGear {
             () -> BlockEntityType.Builder.of(BackpackBlockEntity::new, BACKPACK_BLOCK.get()).build(null));
 
     public static final RegistryObject<Block> LAMP_LIGHT = BLOCKS.register("lamp_light", LampLightBlock::new);
-    public static final RegistryObject<Item> HEADLAMP = ITEMS.register("headlamp", () -> new Item(new Item.Properties()));
-
     public static final RegistryObject<Item> MEDKIT = ITEMS.register("medkit", MedkitItem::new);
 
     public static final RegistryObject<Item> BINOCULARS = ITEMS.register("binoculars", BinocularItem::new);
@@ -70,7 +68,6 @@ public class TacGear {
                 .icon(() -> new ItemStack(ALL.get(0).get()))
                 .displayItems((params, out) -> {
                     out.accept(BACKPACK.get());
-                    out.accept(HEADLAMP.get());
                     out.accept(MEDKIT.get());
                     out.accept(BINOCULARS.get());
                     out.accept(LIGHTER.get());
@@ -95,6 +92,7 @@ public class TacGear {
         MinecraftForge.EVENT_BUS.register(Back.class);
         MinecraftForge.EVENT_BUS.register(HelmetLamp.class);
         MinecraftForge.EVENT_BUS.register(LighterItem.Events.class);
+        MinecraftForge.EVENT_BUS.register(KazanokBlock.Events.class);
         Network.register();
     }
 }

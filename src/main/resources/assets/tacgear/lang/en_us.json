@@ -144,7 +144,6 @@
   "tooltip.tacgear.backpack": "Use to open, sneak-use to place",
   "gui.tacgear.back_slot": "Backpack slot",
   "gui.tacgear.pick_style": "Pick a backpack style",
-  "item.tacgear.headlamp": "Headlamp",
   "block.tacgear.lamp_light": "Lamp light",
   "key.tacgear.lamp": "Helmet lamp",
   "tooltip.tacgear.lamp": "Lamp: press %s",
@@ -162,7 +161,6 @@
   "message.tacgear.radio.here": "Radio [%s] %s: I am at %s %s %s (%s m)",
   "message.tacgear.radio.target": "Radio [%s] %s: marker %s %s %s (%s m)",
   "tooltip.tacgear.radio": "Right-click: menu. Shift+right-click: mark what you look at",
-  "message.tacgear.tent.night": "Spawn point set. The tent skips the night only when you are alone",
   "screen.tacgear.radio.send": "Send my coordinates",
   "screen.tacgear.radio.friends": "Contacts (empty = whole channel)"
 }

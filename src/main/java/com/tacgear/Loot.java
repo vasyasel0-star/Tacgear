@@ -26,13 +26,12 @@ public final class Loot {
                 };
         if (!wanted) return;
 
-        // аптечка 14%, фонарь 8%
+        // аптечка 14%
         event.getTable().addPool(LootPool.lootPool().name("tacgear_supplies").setRolls(ConstantValue.exactly(1))
                 .add(LootItem.lootTableItem(TacGear.MEDKIT.get()).setWeight(14))
-                .add(LootItem.lootTableItem(TacGear.HEADLAMP.get()).setWeight(8))
                 .add(LootItem.lootTableItem(TacGear.BINOCULARS.get()).setWeight(4))
                 .add(LootItem.lootTableItem(TacGear.LIGHTER.get()).setWeight(6))
-                .add(EmptyLootItem.emptyItem().setWeight(68))
+                .add(EmptyLootItem.emptyItem().setWeight(76))
                 .build());
 
         // одна случайная часть брони: около 5%

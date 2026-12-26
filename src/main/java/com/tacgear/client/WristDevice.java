@@ -40,7 +40,9 @@ final class WristDevice {
 
     static void toggle(Minecraft mc) {
         if (!worn(mc.player)) {
-            mc.player.displayClientMessage(Component.translatable("message.tacgear.no_wrist"), true);
+            // без брони мода клавиша молчит
+            if (mc.player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof TacArmorItem)
+                mc.player.displayClientMessage(Component.translatable("message.tacgear.no_wrist"), true);
             return;
         }
         open = !open;

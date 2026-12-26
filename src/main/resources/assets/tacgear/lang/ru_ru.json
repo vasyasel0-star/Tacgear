@@ -144,7 +144,6 @@
   "tooltip.tacgear.backpack": "ПКМ — открыть, Shift+ПКМ — поставить",
   "gui.tacgear.back_slot": "Слот рюкзака",
   "gui.tacgear.pick_style": "Выбери стиль рюкзака",
-  "item.tacgear.headlamp": "Налобный фонарь",
   "block.tacgear.lamp_light": "Свет фонаря",
   "key.tacgear.lamp": "Фонарь на шлеме",
   "tooltip.tacgear.lamp": "Фонарь: клавиша %s",
@@ -162,7 +161,6 @@
   "message.tacgear.radio.here": "Рация [%s] %s: я здесь %s %s %s (%s м)",
   "message.tacgear.radio.target": "Рация [%s] %s: метка %s %s %s (%s м)",
   "tooltip.tacgear.radio": "ПКМ: меню. Shift+ПКМ: метка на то, куда смотрите",
-  "message.tacgear.tent.night": "Точка возрождения сохранена. Пропустить ночь здесь можно только в одиночку",
   "screen.tacgear.radio.send": "Передать мои координаты",
   "screen.tacgear.radio.friends": "Свои (пусто = слышат все на канале)"
 }
