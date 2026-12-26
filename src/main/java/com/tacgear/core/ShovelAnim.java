@@ -5,8 +5,8 @@ public final class ShovelAnim {
     private ShovelAnim() {}
 
     public static final int THRUST_TICKS = 9;
-    public static final int BACKHAND_TICKS = 7;
-    public static final int DIG_TICKS = 25;
+    public static final int BACKHAND_TICKS = 8;
+    public static final int DIG_TICKS = 20;
 
     // ---------- от первого лица: {кисть x y z, направление к лотку x y z, поворот лотка} ----------
 

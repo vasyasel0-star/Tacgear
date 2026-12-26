@@ -59,7 +59,7 @@ final class ShovelMotion {
             }
             // новый взмах: по мобу или по воздуху бьём, по блоку копаем
             if (s.dig > 0) s.start = -1000;
-            else if (p.swinging && p.swingTime <= 0 && p.tickCount - s.start >= 6
+            else if (p.swinging && p.swingTime <= 0 && p.tickCount - s.start >= ShovelAnim.strikeTicks(s.variant)
                     && !(p == mc.player && mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK)) {
                 // после паузы серия снова начинается с укола
                 s.variant = p.tickCount - s.start > 30 ? 0 : s.variant ^ 1;
