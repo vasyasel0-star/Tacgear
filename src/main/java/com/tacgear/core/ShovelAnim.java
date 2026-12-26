@@ -5,8 +5,8 @@ public final class ShovelAnim {
     private ShovelAnim() {}
 
     public static final int THRUST_TICKS = 9;
-    public static final int BACKHAND_TICKS = 6;
-    public static final int DIG_TICKS = 30;
+    public static final int BACKHAND_TICKS = 7;
+    public static final int DIG_TICKS = 25;
 
     // ---------- от первого лица: {кисть x y z, направление к лотку x y z, поворот лотка} ----------
 
@@ -165,7 +165,7 @@ public final class ShovelAnim {
         double x = hand[0] - 10 + along[0] * offset, y = hand[1] + along[1] * offset, z = hand[2] + along[2] * offset;
         double length = Math.sqrt(x * x + y * y + z * z);
         // если руки не хватает, плечо немного подаётся за ней (корпус разворачивается)
-        double reach = Math.max(0, Math.min(4, length - 9)) / length;
+        double reach = Math.max(0, Math.min(1.5, length - 9)) / length;
         double sx = x * reach, sz = z * reach;
         x -= sx;
         z -= sz;

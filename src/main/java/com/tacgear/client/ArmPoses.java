@@ -58,9 +58,9 @@ final class ArmPoses {
         }
         float[] to = com.tacgear.core.ShovelAnim.supportArm(shovel, thrust ? -3 : 4);
         part.xRot = Mth.lerp(grip, part.xRot, to[0]);
-        part.yRot = Mth.lerp(grip, part.yRot, side * to[1]);
+        part.yRot = Mth.lerp(grip, part.yRot, -side * to[1]);
         part.zRot = Mth.lerp(grip, part.zRot, 0);
-        part.x += side * to[2] * grip;
+        part.x -= side * to[2] * grip;
         part.z += to[3] * grip;
     });
 
