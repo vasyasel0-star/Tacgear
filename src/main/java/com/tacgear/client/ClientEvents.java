@@ -26,6 +26,27 @@ import java.util.WeakHashMap;
 public final class ClientEvents {
     private ClientEvents() {}
 
+    /** Толчок камеры при ударе лопатой. Сила зависит от настройки «Эффекты искажения». */
+    @SubscribeEvent
+    public static void camera(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        float[] k = ShovelMotion.camera(mc.player, (float) event.getPartialTick());
+        if (k == null) return;
+        float power = mc.options.screenEffectScale().get().floatValue();
+        event.setPitch(event.getPitch() + k[0] * power);
+        event.setYaw(event.getYaw() + k[1] * power);
+        event.setRoll(event.getRoll() + k[2] * power);
+    }
+
+    @SubscribeEvent
+    public static void fov(net.minecraftforge.client.event.ViewportEvent.ComputeFov event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !event.usedConfiguredFov()) return; // руку и лопату не растягиваем
+        float[] k = ShovelMotion.camera(mc.player, (float) event.getPartialTick());
+        if (k != null) event.setFOV(event.getFOV() + k[3] * mc.options.fovEffectScale().get());
+    }
+
     private static final Set<Object> LAYERED = Collections.newSetFromMap(new WeakHashMap<>());
 
     @SubscribeEvent

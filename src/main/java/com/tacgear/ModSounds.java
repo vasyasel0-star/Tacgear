@@ -25,6 +25,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> LIGHTER_STRIKE = add("lighter_strike");
     public static final RegistryObject<SoundEvent> LIGHTER_BURN = add("lighter_burn");
 
+    public static final RegistryObject<SoundEvent> SHOVEL_WINDUP = add("shovel_windup");
+
     private static RegistryObject<SoundEvent> add(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(TacGear.ID, name)));
     }

@@ -22,9 +22,13 @@ final class ArmPoses {
     });
 
     private static float[] shovel = {0, 0, 0, 0};
-    private static boolean sway;
+    private static boolean sway, digs, thrust;
+    private static float grip;
 
-    static void shovel(float[] pose, boolean walking) {
+    static void shovel(float[] pose, boolean walking, float support, boolean digging, boolean stab) {
+        thrust = stab;
+        grip = support;
+        digs = digging;
         shovel = pose;
         sway = walking;
     }
@@ -34,20 +38,30 @@ final class ArmPoses {
         boolean right = arm == HumanoidArm.RIGHT;
         ModelPart part = right ? model.rightArm : model.leftArm;
         int side = right ? 1 : -1;
+        model.attackTime = 0; // ванильный быстрый взмах поверх наших анимаций не нужен
         // при ходьбе рука слегка покачивается, а не застывает
         part.xRot = shovel[0] + (sway ? part.xRot * 0.3f : 0);
         part.yRot = side * shovel[1];
         part.zRot = side * shovel[2];
     });
 
-    /** Вторая рука держит черенок во время копания. */
+    /** Вторая рука держит черенок во время копания и обратного маха. */
     static final HumanoidModel.ArmPose SHOVEL_SUPPORT = HumanoidModel.ArmPose.create("TACGEAR_SHOVEL_SUPPORT", false, (model, entity, arm) -> {
         boolean right = arm == HumanoidArm.RIGHT;
         ModelPart part = right ? model.rightArm : model.leftArm;
         int side = right ? 1 : -1;
-        part.xRot = shovel[0] - 0.15f;
-        part.yRot = side * -0.65f;
-        part.zRot = 0;
+        if (digs) {
+            part.xRot = shovel[0] - 0.15f;
+            part.yRot = side * -0.65f;
+            part.zRot = 0;
+            return;
+        }
+        float[] to = com.tacgear.core.ShovelAnim.supportArm(shovel, thrust ? -3 : 4);
+        part.xRot = Mth.lerp(grip, part.xRot, to[0]);
+        part.yRot = Mth.lerp(grip, part.yRot, side * to[1]);
+        part.zRot = Mth.lerp(grip, part.zRot, 0);
+        part.x += side * to[2] * grip;
+        part.z += to[3] * grip;
     });
 
     static void init() {

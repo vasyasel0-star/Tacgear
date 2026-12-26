@@ -31,23 +31,23 @@ public final class Camp {
     public static void shovel(Mesh m) {
         m.matte = true;
         // пятиугольный лоток с лёгким желобком
-        float[][] o = {{-3.4f, -5}, {-3.4f, -10}, {0, -13.5f}, {3.4f, -10}, {3.4f, -5}};
+        float[][] o = {{-4.4f, -5}, {-4.4f, -12}, {0, -17}, {4.4f, -12}, {4.4f, -5}};
         for (int face = -1; face <= 1; face += 2)
             for (int i = 0; i < o.length; i++) {
                 float[] a = o[i], b = o[(i + 1) % o.length];
-                float[] mid = {0, -8.5f, 0.45f + face * 0.16f, 0, 0, face};
-                m.quad(mid, new float[]{a[0], a[1], face * 0.16f, 0, 0, face},
-                        new float[]{b[0], b[1], face * 0.16f, 0, 0, face}, mid, Paint.DARK);
+                float[] mid = {0, -10, 0.55f + face * 0.2f, 0, 0, face};
+                m.quad(mid, new float[]{a[0], a[1], face * 0.2f, 0, 0, face},
+                        new float[]{b[0], b[1], face * 0.2f, 0, 0, face}, mid, Paint.DARK);
             }
         for (int i = 0; i < o.length; i++) {
             float[] a = o[i], b = o[(i + 1) % o.length];
-            rod(m, a[0], a[1], 0, b[0], b[1], 0, 0.2f, i >= 1 && i <= 2 ? Paint.ACCENT : Paint.DARK);
+            rod(m, a[0], a[1], 0, b[0], b[1], 0, 0.26f, i >= 1 && i <= 2 ? Paint.ACCENT : Paint.DARK);
         }
-        rod(m, 0, -8, 0.4f, 0, -3, 0, 0.55f, Paint.DARK);               // тулейка
-        rod(m, 0, -3.6f, 0, 0, -2.4f, 0, 0.85f, Paint.VISOR);           // кольцо
-        rod(m, 0, -2.4f, 0, 0, 9.5f, 0, 0.68f, Paint.CAMO);             // черенок
-        rod(m, 0, 9.5f, 0, 0, 11, 0, 0.82f, Paint.CAMO);
-        rod(m, 0, 11, 0, 0, 12.2f, 0, 0.98f, Paint.CAMO);
+        rod(m, 0, -9.5f, 0.5f, 0, -3, 0, 0.68f, Paint.DARK);            // тулейка
+        rod(m, 0, -3.8f, 0, 0, -2.4f, 0, 1.0f, Paint.VISOR);            // кольцо
+        rod(m, 0, -2.4f, 0, 0, 14.5f, 0, 0.76f, Paint.CAMO);            // черенок
+        rod(m, 0, 14.5f, 0, 0, 16, 0, 0.92f, Paint.CAMO);
+        rod(m, 0, 16, 0, 0, 17.4f, 0, 1.1f, Paint.CAMO);
     }
 
     /** Переносная рация. Перед смотрит в -Z. */

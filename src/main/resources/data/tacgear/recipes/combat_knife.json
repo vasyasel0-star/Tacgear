@@ -1,1 +1,0 @@
-{"type": "minecraft:crafting_shaped", "pattern": [" I", " I", "L "], "key": {"I": {"item": "minecraft:iron_ingot"}, "L": {"item": "minecraft:leather"}}, "result": {"item": "tacgear:combat_knife"}}

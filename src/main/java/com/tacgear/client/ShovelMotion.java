@@ -1,9 +1,12 @@
 package com.tacgear.client;
 
+import com.tacgear.ModSounds;
 import com.tacgear.SapperShovelItem;
 import com.tacgear.core.ShovelAnim;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -19,7 +22,8 @@ final class ShovelMotion {
     private ShovelMotion() {}
 
     private static final class State {
-        int start = -1000, variant = 1, held, dig;
+        int start = -1000, variant = 1, held, dig, phase, idle;
+        boolean hit, landed;
     }
 
     private static final Map<Player, State> STATES = new WeakHashMap<>();
@@ -39,15 +43,33 @@ final class ShovelMotion {
             }
             s.held++;
             // копает ли игрок: про себя знаем точно, про других судим по взмахам и взгляду
-            if (p == mc.player) s.dig = digging(mc) ? 1 : 0;
-            else if (p.swinging && facingBlock(p)) s.dig = 5;
+            boolean working = p == mc.player
+                    ? digging(mc) || p.swinging && mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK
+                    : p.swinging && facingBlock(p);
+            if (working) s.dig = 8;
             else if (s.dig > 0) s.dig--;
+            // цикл копания идёт только во время работы и не сбивается между соседними блоками
+            if (s.dig > 0) {
+                s.phase++;
+                s.idle = 0;
+            } else if (++s.idle > 30) s.phase = 0;
+            if (!s.landed && s.start >= 0 && p.tickCount - s.start >= (int) ShovelAnim.impactTick(s.variant)) {
+                s.landed = true;
+                sound(mc, p, s);
+            }
             // новый взмах: по мобу или по воздуху бьём, по блоку копаем
             if (s.dig > 0) s.start = -1000;
             else if (p.swinging && p.swingTime <= 0 && p.tickCount - s.start >= 6
                     && !(p == mc.player && mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK)) {
+                // после паузы серия снова начинается с укола
+                s.variant = p.tickCount - s.start > 30 ? 0 : s.variant ^ 1;
                 s.start = p.tickCount;
-                s.variant ^= 1;
+                // попадание: в начале удара под прицелом было живое существо
+                s.hit = p == mc.player && mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY;
+                s.landed = false;
+                // замах слышно сразу, в начале движения
+                mc.level.playLocalSound(p.getX(), p.getY() + 1, p.getZ(), ModSounds.SHOVEL_WINDUP.get(),
+                        SoundSource.PLAYERS, 0.8f, (s.variant == 0 ? 0.95f : 1.08f) + p.getRandom().nextFloat() * 0.06f - 0.03f, false);
             }
         }
     }
@@ -65,12 +87,47 @@ final class ShovelMotion {
         return mc.gameMode != null && mc.gameMode.isDestroying();
     }
 
+    /** Глухой удар, если лопата попала в цель. Свист играет с начала замаха. */
+    private static void sound(Minecraft mc, Player p, State s) {
+        if (s.hit) mc.level.playLocalSound(p.getX(), p.getY() + 1, p.getZ(), SoundEvents.PLAYER_ATTACK_KNOCKBACK,
+                SoundSource.PLAYERS, 0.9f, 0.75f, false);
+    }
+
+    /** Тики с начала удара; при попадании время замирает на крайней точке. */
+    private static float elapsed(Player p, State s, float partial) {
+        float ticks = p.tickCount - s.start + partial;
+        float at = ShovelAnim.impactTick(s.variant);
+        return s.hit && ticks > at ? Math.max(at, ticks - ShovelAnim.HIT_STOP) : ticks;
+    }
+
     /** Доля удара 0..1 или -1, если игрок сейчас не бьёт. */
     static float strike(Player p, float partial) {
         State s = STATES.get(p);
         if (s == null) return -1;
-        float t = (p.tickCount - s.start + partial) / ShovelAnim.STRIKE_TICKS;
+        float t = elapsed(p, s, partial) / ShovelAnim.strikeTicks(s.variant);
         return t >= 0 && t < 1 ? t : -1;
+    }
+
+    /** Толчок камеры от удара или null. */
+    static float[] camera(Player p, float partial) {
+        State s = STATES.get(p);
+        if (s == null || s.start < 0) return null;
+        float ticks = p.tickCount - s.start + partial;
+        return ticks >= 0 && ticks < 14 ? ShovelAnim.camera(s.variant, ticks, s.hit) : null;
+    }
+
+    /** Копает ли игрок сейчас. */
+    static boolean digs(Player p) {
+        State s = STATES.get(p);
+        return s != null && s.dig > 0;
+    }
+
+    /** Доля цикла копания 0..1. */
+    static float digCycle(Player p, float partial) {
+        State s = STATES.get(p);
+        if (s == null) return 0;
+        float t = s.phase + (s.dig > 0 ? partial : 0);
+        return t % ShovelAnim.DIG_TICKS / ShovelAnim.DIG_TICKS;
     }
 
     static int variant(Player p) {
@@ -89,20 +146,19 @@ final class ShovelMotion {
         wrist = 0;
         if (!(entity instanceof Player p) || !(p.getMainHandItem().getItem() instanceof SapperShovelItem)) return;
         if (p.isSleeping() || p.isSwimming() || p.isFallFlying()) return;
-        Minecraft mc = Minecraft.getInstance();
         boolean right = p.getMainArm() == HumanoidArm.RIGHT;
         float t = strike(p, partial);
-        State state = STATES.get(p);
-        boolean dig = t < 0 && state != null && state.dig > 0;
+        boolean dig = t < 0 && digs(p);
         float[] k = t >= 0 ? ShovelAnim.bodyStrike(variant(p), t)
-                : dig ? ShovelAnim.bodyDig(((p.tickCount + partial) % ShovelAnim.DIG_TICKS) / ShovelAnim.DIG_TICKS)
+                : dig ? ShovelAnim.bodyDig(digCycle(p, partial))
                 : ShovelAnim.BODY_REST;
         wrist = k[3];
-        ArmPoses.shovel(k, t < 0 && !dig);
+        float grip = dig ? 1 : t >= 0 ? ShovelAnim.support(variant(p), t) : 0;
+        ArmPoses.shovel(k, t < 0 && !dig, grip, dig, variant(p) == 0);
         if (right) model.rightArmPose = ArmPoses.SHOVEL;
         else model.leftArmPose = ArmPoses.SHOVEL;
-        // копаем двумя руками, если вторая свободна
-        if (dig && p.getOffhandItem().isEmpty()) {
+        // копаем и бьём наотмашь двумя руками, если вторая свободна
+        if (grip > 0 && p.getOffhandItem().isEmpty()) {
             if (right) model.leftArmPose = ArmPoses.SHOVEL_SUPPORT;
             else model.rightArmPose = ArmPoses.SHOVEL_SUPPORT;
         }

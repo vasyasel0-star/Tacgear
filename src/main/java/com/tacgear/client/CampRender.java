@@ -54,7 +54,7 @@ public final class CampRender {
     }
 
     /** Где на черенке лежит кулак (пиксели модели). */
-    private static final float GRIP = 7;
+    private static final float GRIP = 11;
 
     private static final class Items extends BlockEntityWithoutLevelRenderer {
         private final String fixed;
@@ -150,26 +150,22 @@ public final class CampRender {
 
     static void shovelHand(PoseStack pose, MultiBufferSource buffers, int light, LocalPlayer player, int right,
                            float partial) {
-        Minecraft mc = Minecraft.getInstance();
-        boolean dig = mc.gameMode != null && mc.gameMode.isDestroying();
+        boolean dig = ShovelMotion.digs(player);
         long now = System.nanoTime();
         float seconds = Math.min(0.1f, (now - last) / 1e9f);
         last = now;
-        digging = Mth.clamp(digging + (dig ? seconds : -seconds) * 6, 0, 1);
+        digging = Mth.clamp(digging + (dig ? seconds : -seconds) * 5, 0, 1);
 
         float strike = ShovelMotion.strike(player, partial);
-        float swing = player.getAttackAnim(partial);
         float[] v;
         float support = 0; // насколько вторая рука взялась за черенок
         if (strike >= 0) {
             v = ShovelAnim.strike(ShovelMotion.variant(player), strike);
+            support = ShovelAnim.support(ShovelMotion.variant(player), strike);
             digging = 0;
         } else {
-            // копаем по кругу; разовый взмах по блоку проходит тот же цикл один раз
-            float cycle = dig || digging > 0
-                    ? ((player.tickCount + partial) % ShovelAnim.DIG_TICKS) / ShovelAnim.DIG_TICKS : swing;
-            support = Math.max(digging, swing > 0 ? Math.min(1, Mth.sin(swing * Mth.PI) * 2) : 0);
-            float[] d = ShovelAnim.dig(cycle);
+            support = digging;
+            float[] d = ShovelAnim.dig(ShovelMotion.digCycle(player, partial));
             v = new float[7];
             for (int i = 0; i < 7; i++) v[i] = Mth.lerp(support, ShovelAnim.REST[i], d[i]);
         }
@@ -178,16 +174,25 @@ public final class CampRender {
         float down = (1 - ShovelMotion.ready(player, partial)) * 0.6f;
         Vector3f hand = new Vector3f(right * v[0], v[1] + breath - down, v[2]);
         Vector3f d = new Vector3f(right * v[3], v[4], v[5]).normalize();
-        float scale = 0.042f;
-        Hands.arm(pose, buffers, light, player, -right, hand, new Vector3f(-right * 0.35f, 0.55f, -0.75f),
-                new Vector3f(right * 0.6f, -0.2f, -1), 0.6f, null);
+        float scale = 0.044f;
+        // пока бьём двумя руками, локти прижаты: руки идут от тела, а не из углов экрана
+        float tuck = strike >= 0 && player.getOffhandItem().isEmpty() ? support : 0;
+        Vector3f reach = new Vector3f(-right * 0.35f, 0.55f, -0.75f)
+                .lerp(new Vector3f(-right * 0.12f, 0.5f, -0.86f), tuck);
+        Hands.arm(pose, buffers, light, player, -right, hand, reach,
+                new Vector3f(right * 0.6f, -0.2f, -1), 0.6f, 1.5f + 0.7f * tuck, null);
         if (player.getOffhandItem().isEmpty() && support > 0.01f) {
-            Vector3f other = new Vector3f(d).mul(6.5f * scale).add(hand);
+            Vector3f other = new Vector3f(d).mul(9.5f * scale).add(hand);
             Vector3f low = new Vector3f(-right * 0.45f, -0.95f, -0.6f);
-            Hands.arm(pose, buffers, light, player, right, low.lerp(other, support),
-                    new Vector3f(right * 0.7f, 0.5f, -0.5f), new Vector3f(-right * 0.6f, -0.2f, -1), 0.6f, null);
+            Vector3f grasp = strike < 0 ? new Vector3f(right * 0.7f, 0.5f, -0.5f)
+                    : ShovelMotion.variant(player) == 0 ? new Vector3f(right * 0.25f, 0.5f, -0.83f)
+                    : new Vector3f(right * 0.15f, 0.75f, -0.65f);
+            // черенок проходит через конец кулака, а не сквозь предплечье
+            other.sub(new Vector3f(grasp).normalize().mul(0.03f));
+            Hands.arm(pose, buffers, light, player, right, low.lerp(other, support), grasp,
+                    new Vector3f(-right * 0.6f, -0.2f, -1), 0.6f, 2.2f, null);
         }
-        Vector3f middle = new Vector3f(d).mul(10.5f * scale).add(hand);
+        Vector3f middle = new Vector3f(d).mul(16.5f * scale).add(hand);
         Quaternionf turn = Hands.basis(new Vector3f(d).negate(), new Vector3f(0, -0.45f, 1));
         pose.pushPose();
         pose.translate(middle.x, middle.y, middle.z);
