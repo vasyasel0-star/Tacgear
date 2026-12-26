@@ -49,6 +49,8 @@ public final class ThrowClient {
 
     private static final class State {
         boolean aiming, axe;
+        /** Щёлкнули атакой, пока нож ещё в воздухе: бросим, как только поймаем. */
+        boolean queued;
         float aim, lastAim;
         /** Тики броска или -1. */
         int toss = -1;
@@ -93,13 +95,16 @@ public final class ThrowClient {
         boolean can = mc.screen == null && !p.isSpectator() && p.getMainHandItem().getItem() instanceof ThrowingItem;
         boolean aiming = can && s.toss < 0 && ModClientEvents.THROW_KEY.isDown();
         if (s.aiming && can) {
-            while (mc.options.keyAttack.consumeClick()) {
-                if (s.toss < 0 && !p.getCooldowns().isOnCooldown(p.getMainHandItem().getItem())) {
-                    s.toss = 0;
-                    aiming = false;
-                    tossSlot = p.getInventory().selected;
-                }
+            while (mc.options.keyAttack.consumeClick()) s.queued = true;
+            if (p.getCooldowns().isOnCooldown(p.getMainHandItem().getItem())) s.queued = false;
+            if (s.queued && s.toss < 0 && (s.axe || s.aim >= 1)) {
+                s.queued = false;
+                s.toss = 0;
+                aiming = false;
+                tossSlot = p.getInventory().selected;
             }
+        } else {
+            s.queued = false;
         }
         if (aiming != s.aiming) {
             s.aiming = aiming;
@@ -118,14 +123,14 @@ public final class ThrowClient {
             }
             s.axe = item.axe;
             s.held++;
-            if (s.held == 2 && s.toss < 0 && s.axe) sound(mc, p, ModSounds.AXE_DRAW.get(), 0.8f);
         } else {
             s.held = 0;
             s.strike = -1000;
             if (s.toss < 0) s.item = null;
         }
         s.lastAim = s.aim;
-        s.aim = Math.max(0, Math.min(1, s.aim + (s.aiming || s.toss >= 0 ? 0.25f : -0.25f)));
+        float step = s.axe ? 0.25f : 1 / ThrowAnim.JUGGLE_TICKS;
+        s.aim = Math.max(0, Math.min(1, s.aim + (s.aiming || s.toss >= 0 ? step : -step)));
         if (s.toss >= 0) {
             s.toss++;
             if (s.toss == ThrowAnim.RELEASE) {
@@ -204,7 +209,7 @@ public final class ThrowClient {
         BlockHitResult b = (BlockHitResult) mc.hitResult;
         boolean wood = block.is(BlockTags.MINEABLE_WITH_AXE);
         s.hit = wood ? 2 : 3;
-        if (s.axe) sound(mc, p, (wood ? ModSounds.AXE_CHOP : ModSounds.HIT_HARD).get(), 1);
+        if (s.axe && wood) sound(mc, p, ModSounds.AXE_CHOP.get(), 1); // по земле и камню топор бьёт без своего звука
         Vec3 at = b.getLocation();
         int count = wood && s.axe ? 28 : 8;
         for (int i = 0; i < count; i++) // щепки летят от грани в сторону игрока
@@ -264,7 +269,7 @@ public final class ThrowClient {
         }
         int right = p.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
         ThrowRender.hand(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), p, right, v,
-                s.axe, weapon);
+                s.axe, weapon, s.axe ? 0 : s.toss >= 0 ? 1 : aim);
         if (trail >= 0 && weapon)
             ThrowRender.trail(event.getPoseStack(), event.getMultiBufferSource(), right, s.axe, s.variant, trail);
     }
@@ -299,6 +304,11 @@ public final class ThrowClient {
         }
         float aim = s.lastAim + (s.aim - s.lastAim) * partial;
         if (s.toss < 0) r[2] += 1.5f * GearAnim.smooth(aim);
+        // камера провожает подброшенный нож и вздрагивает, когда его ловят
+        if (s.toss < 0 && !s.axe && aim > 0 && p.getMainHandItem().getItem() instanceof ThrowingItem) {
+            float[] k = ThrowAnim.juggleCamera(aim);
+            for (int i = 0; i < r.length; i++) r[i] += k[i];
+        }
         return r;
     }
 
@@ -373,13 +383,30 @@ public final class ThrowClient {
         if (s != null && s.aim > 0) event.setNewFovModifier(event.getNewFovModifier() * (1 - 0.15f * s.aim));
     }
 
+    /** Затемнение по краям, пока нож наготове: взгляд собирается в центр. */
+    private static void vignette(GuiGraphics g, int w, int h, float aim) {
+        int steps = 16, band = Math.max(1, h / 4 / steps);
+        for (int i = 0; i < steps; i++) {
+            float edge = 1 - (float) i / steps;
+            int color = (int) (30 * aim * edge * edge) << 24;
+            int near = i * band, far = near + band;
+            g.fill(0, near, w, far, color);
+            g.fill(0, h - far, w, h - near, color);
+            g.fill(near, far, far, h - far, color);
+            g.fill(w - far, far, w - near, h - far, color);
+        }
+    }
+
     /** Вместо перекрестия точка прицела и остаток в руке. */
     @SubscribeEvent
     public static void crosshair(RenderGuiOverlayEvent.Pre event) {
         if (!aiming() || !event.getOverlay().id().equals(VanillaGuiOverlay.CROSSHAIR.id())) return;
         event.setCanceled(true);
         GuiGraphics g = event.getGuiGraphics();
-        int x = event.getWindow().getGuiScaledWidth() / 2, y = event.getWindow().getGuiScaledHeight() / 2;
+        int w = event.getWindow().getGuiScaledWidth(), h = event.getWindow().getGuiScaledHeight();
+        State s = state(Minecraft.getInstance().player);
+        if (!s.axe) vignette(g, w, h, s.aim);
+        int x = w / 2, y = h / 2;
         g.fill(x - 2, y - 2, x + 2, y + 2, 0x90000000);
         g.fill(x - 1, y - 1, x + 1, y + 1, 0xFFFFFFFF);
     }

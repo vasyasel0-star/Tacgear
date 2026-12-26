@@ -5,7 +5,7 @@ public final class ThrowAnim {
     private ThrowAnim() {}
 
     /** Длительности в тиках. RELEASE — тик, на котором оружие уходит из руки. */
-    public static final float AXE_TICKS = 15, KNIFE_TICKS = 12, CHOP_TICKS = 12, DRAW_TICKS = 11;
+    public static final float AXE_TICKS = 15, KNIFE_TICKS = 8, CHOP_TICKS = 12, DRAW_TICKS = 11;
     public static final int THROW_TICKS = 12, RELEASE = 4;
     /** Доля анимации, на которой клинок встречает цель. */
     public static final float IMPACT = 0.44f;
@@ -87,7 +87,13 @@ public final class ThrowAnim {
     private static final float[] CHOP_TIME = {0, 0.18f, 0.30f, IMPACT, 0.64f, 0.82f, 1};
 
     private static final float[] AXE_AIM = {0.46f, -0.16f, -0.74f, 0.10f, 0.86f, 0.50f, -0.20f, 0.52f, -0.83f};
-    private static final float[] KNIFE_AIM = {-0.04f, 0.20f, 0.08f, 6, 16, -10};
+    /*
+     * Бросок ножа за клинок: {кисть, куда смотрит свободный конец (рукоять), кромка}.
+     * Сам нож при этом перевёрнут в кулаке (см. ThrowRender.hand).
+     */
+    private static final float[] KNIFE_AIM = {0.46f, -0.17f, -0.78f, 0.06f, 0.93f, 0.36f, -0.85f, 0.14f, -0.50f};
+    private static final float[] KNIFE_OUT = {0.22f, -0.18f, -1.00f, -0.08f, 0.22f, -0.97f, -0.85f, -0.20f, 0.02f};
+    private static final float[] KNIFE_LOW = {0.14f, -0.52f, -0.82f, -0.20f, -0.50f, -0.84f, -0.90f, 0, 0.21f};
 
     public static float length(boolean axe, int variant) {
         return variant == WOOD ? CHOP_TICKS : axe ? AXE_TICKS : KNIFE_TICKS;
@@ -119,22 +125,80 @@ public final class ThrowAnim {
         return GearAnim.spline(k, time, t);
     }
 
+    /** Сколько тиков длится подброс ножа после нажатия клавиши броска. */
+    public static final float JUGGLE_TICKS = 14;
+    /** Доли подброса, на которых нож уходит из пальцев и ловится. */
+    private static final float LET_GO = 0.32f, CATCH = 0.82f;
+
+    /** Ключи кисти и камеры: покой, присед, выброс, нож наверху, поймал, отдача, покой. */
+    private static final float[] JUGGLE_TIME = {0, 0.18f, LET_GO, 0.57f, CATCH, 0.90f, 1};
+    /** Движение кисти вверх-вниз: присела, резко подбросила, ждёт, просела под пойманным ножом. */
+    private static final float[][] FLICK = {{0}, {-0.07f}, {0.20f}, {0.02f}, {0.01f}, {-0.08f}, {0}};
+    private static final float[][] JUGGLE_CAM = {{0, 0, 0, 0}, {0.3f, 0, 0, 0}, {-0.4f, 0, 0.2f, 0},
+            {-0.8f, 0, 0.3f, 0}, {0, 0, 0, 0}, {0.5f, 0, -0.2f, -1}, {0, 0, 0, 0}};
+
+    private static float flick(float a) {
+        return GearAnim.spline(FLICK, JUGGLE_TIME, Math.max(0, Math.min(1, a)))[0];
+    }
+
+    /**
+     * Подброс с переворотом, a 0..1: {высота над кулаком, поворот клинка в градусах, хват 0 рукоять .. 1 клинок}.
+     * Ровно один переворот: подбросил за рукоять, поймал за клинок.
+     */
+    public static float[] juggle(float a) {
+        float u = Math.max(0, Math.min(1, (a - LET_GO) / (CATCH - LET_GO)));
+        // в воздухе нож летит сам по себе, а не повторяет за опускающейся кистью
+        float height = u <= 0 || u >= 1 ? 0 : 0.33f * 4 * u * (1 - u) + (flick(LET_GO) - flick(a)) * (1 - u);
+        return new float[]{height, 180 * u, GearAnim.smooth(u)};
+    }
+
+    /** Камера во время подброса: {наклон, поворот, крен, угол обзора}. */
+    public static float[] juggleCamera(float a) {
+        return GearAnim.spline(JUGGLE_CAM, JUGGLE_TIME, Math.max(0, Math.min(1, a)));
+    }
+
     /** Замах для броска, aim 0..1. */
     public static float[] aim(boolean axe, float aim) {
-        if (!axe) return rigid(mix(HOLD, KNIFE_AIM, GearAnim.smooth(aim)));
+        if (!axe) {
+            float[] r = mix(knifeArm(rigid(HOLD), null), knifeArm(KNIFE_AIM, AIM_ELBOW), GearAnim.smooth(aim));
+            // кисть подбрасывает нож: локоть движется меньше кулака, поэтому виден взмах запястьем
+            float bob = flick(aim);
+            r[1] += bob;
+            r[13] += bob * 0.3f;
+            r[16] += bob;
+            return r;
+        }
         return mix(AXE_REST, AXE_AIM, GearAnim.smooth(aim));
     }
 
     /** Сам бросок: из замаха хлёстко вперёд и вниз. ticks 0..THROW_TICKS. */
     public static float[] toss(boolean axe, float ticks) {
         if (!axe) {
-            float[] out = {-0.28f, 0.14f, -0.28f, -22, 2, -6}, low = {-0.30f, -0.22f, -0.12f, -18, -20, -6};
-            return rigid(flight(KNIFE_AIM, out, low, HOLD, ticks));
+            return flight(knifeArm(KNIFE_AIM, AIM_ELBOW), knifeArm(KNIFE_OUT, OUT_ELBOW),
+                    knifeArm(KNIFE_LOW, LOW_ELBOW), knifeArm(rigid(HOLD), null), ticks);
         }
         float[] ready = AXE_AIM, rest = AXE_REST;
         float[] out = {0.22f, -0.16f, -1.00f, -0.05f, 0.30f, -0.95f, -0.10f, -0.95f, -0.30f};
         float[] low = {0.02f, -0.60f, -0.74f, -0.25f, -0.50f, -0.83f, -0.10f, -0.80f, 0.59f};
         return flight(ready, out, low, rest, ticks);
+    }
+
+    private static final float[] AIM_ELBOW = {0.70f, -0.62f, -0.50f}, OUT_ELBOW = {0.52f, -0.52f, -0.62f},
+            LOW_ELBOW = {0.48f, -0.74f, -0.48f};
+
+    /**
+     * Добавляет к позе ножа руку (формат как у укола: плечо, локоть, кисть).
+     * Без локтя получается ровно та рука, что в стойке, поэтому переход из неё плавный.
+     */
+    private static float[] knifeArm(float[] pose, float[] elbow) {
+        float[] r = java.util.Arrays.copyOf(pose, 18), f = fist();
+        float[] wrist = elbow == null
+                ? new float[]{KNIFE_REST[0] + f[0], KNIFE_REST[1] + f[1], KNIFE_REST[2] + f[2] + 0.015f}
+                : new float[]{pose[0], pose[1], pose[2] + 0.015f};
+        if (elbow == null) elbow = new float[]{wrist[0] + 0.014f, wrist[1], wrist[2] - 0.015f + 0.3996f};
+        System.arraycopy(elbow, 0, r, 12, 3);
+        System.arraycopy(wrist, 0, r, 15, 3);
+        return r;
     }
 
     private static float[] flight(float[] ready, float[] out, float[] low, float[] rest, float ticks) {

@@ -85,7 +85,7 @@ public final class ThrowRender {
 
     /** Обычная майнкрафтовская рука и оружие в ней; v из {@link ThrowAnim}. */
     static void hand(PoseStack pose, MultiBufferSource buffers, int light, LocalPlayer player, int right,
-                     float[] v, boolean axe, boolean weapon) {
+                     float[] v, boolean axe, boolean weapon, float flip) {
         Vector3f hand = new Vector3f(right * v[0], v[1], v[2]);
         Quaternionf turn = turn(right, v);
         if (axe) { // топор держим с выносом вправо
@@ -114,10 +114,15 @@ public final class ThrowRender {
         float scale = scale(axe);
         pose.pushPose();
         pose.translate(hand.x, hand.y, hand.z);
+        // подброс ножа: вылетает из кулака, крутится в воздухе и ловится за клинок
+        float[] juggle = ThrowAnim.juggle(flip);
+        pose.translate(0, juggle[0], 0);
         pose.mulPose(turn);
+        pose.mulPose(Axis.XP.rotationDegrees(juggle[1]));
         pose.scale(scale * 16, scale * 16, scale * 16);
         if (weapon) {
-            pose.translate(0, -ThrowModels.gripY(axe) / 16, -ThrowModels.gripZ(axe) / 16);
+            float grip = ThrowModels.gripY(axe) + (ThrowModels.BLADE_GRIP - ThrowModels.gripY(axe)) * juggle[2];
+            pose.translate(0, -grip / 16, -ThrowModels.gripZ(axe) / 16);
             mesh(pose, buffers, light, axe);
         }
         pose.popPose();

@@ -4,9 +4,9 @@ package com.tacgear.core;
 public final class ShovelAnim {
     private ShovelAnim() {}
 
-    public static final int THRUST_TICKS = 9;
-    /** Горизонтальный удар идёт на 75% прежней скорости (было 8 тиков). */
-    public static final float BACKHAND_SPEED = 0.75f;
+    public static final int THRUST_TICKS = 13;
+    /** Горизонтальный удар идёт на половине исходной скорости (8 тиков превращаются в 16). */
+    public static final float BACKHAND_SPEED = 0.5f;
     public static final float BACKHAND_TICKS = 8 / BACKHAND_SPEED;
     public static final int DIG_TICKS = 20;
 

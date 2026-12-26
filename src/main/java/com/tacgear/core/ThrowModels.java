@@ -216,6 +216,9 @@ public final class ThrowModels {
         body(m, DARK, 5.3f, 6.3f, 4, 3, y -> new float[]{0.26f, 0.2f, 1.04f});
     }
 
+    /** Где пальцы держат нож за клинок перед броском. */
+    public static final float BLADE_GRIP = -6.8f;
+
     /** Высота хвата на рукояти и смещение её оси по Z. */
     public static float gripY(boolean axe) {
         return axe ? 8.3f : 5.3f;

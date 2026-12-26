@@ -113,7 +113,7 @@ final class ShovelMotion {
         State s = STATES.get(p);
         if (s == null || s.start < 0) return null;
         float ticks = p.tickCount - s.start + partial;
-        return ticks >= 0 && ticks < 14 ? ShovelAnim.camera(s.variant, ticks, s.hit) : null;
+        return ticks >= 0 && ticks < 20 ? ShovelAnim.camera(s.variant, ticks, s.hit) : null;
     }
 
     /** Копает ли игрок сейчас. */
