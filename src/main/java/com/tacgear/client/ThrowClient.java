@@ -118,7 +118,7 @@ public final class ThrowClient {
             }
             s.axe = item.axe;
             s.held++;
-            if (s.held == 2 && s.toss < 0) sound(mc, p, (s.axe ? ModSounds.AXE_DRAW : ModSounds.KNIFE_DRAW).get(), 0.8f);
+            if (s.held == 2 && s.toss < 0 && s.axe) sound(mc, p, ModSounds.AXE_DRAW.get(), 0.8f);
         } else {
             s.held = 0;
             s.strike = -1000;
@@ -193,7 +193,7 @@ public final class ThrowClient {
     private static void impact(Minecraft mc, Player p, State s) {
         BlockState block = target(mc, p);
         if (s.hit == 1) {
-            sound(mc, p, ModSounds.HIT_FLESH.get(), 1);
+            if (s.axe) sound(mc, p, ModSounds.HIT_FLESH.get(), 1); // у ножа только замах и бросок
             for (int i = 0; i < 10; i++)
                 mc.level.addParticle(ParticleTypes.CRIT, s.point.x, s.point.y, s.point.z,
                         (p.getRandom().nextFloat() - 0.5) * 0.8, p.getRandom().nextFloat() * 0.4,
@@ -204,7 +204,7 @@ public final class ThrowClient {
         BlockHitResult b = (BlockHitResult) mc.hitResult;
         boolean wood = block.is(BlockTags.MINEABLE_WITH_AXE);
         s.hit = wood ? 2 : 3;
-        sound(mc, p, (!wood ? ModSounds.HIT_HARD : s.axe ? ModSounds.AXE_CHOP : ModSounds.HIT_WOOD).get(), 1);
+        if (s.axe) sound(mc, p, (wood ? ModSounds.AXE_CHOP : ModSounds.HIT_HARD).get(), 1);
         Vec3 at = b.getLocation();
         int count = wood && s.axe ? 28 : 8;
         for (int i = 0; i < count; i++) // щепки летят от грани в сторону игрока

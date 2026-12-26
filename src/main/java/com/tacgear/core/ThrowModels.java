@@ -107,7 +107,7 @@ public final class ThrowModels {
 
     public static void tomahawk(Mesh m) {
         float[][] wide = {{-9.6f, 0.70f}, {-5, 0.64f}, {0, 0.60f}, {4, 0.64f}, {7.5f, 0.74f}, {9.3f, 0.98f}, {10, 0.82f}};
-        body(m, WOOD, -9.6f, 10, 48, 2.2f, y -> new float[]{curve(wide, y) * 0.72f, curve(wide, y), bend(y)});
+        body(m, WOOD, -9.6f, 10, 48, 2.2f, y -> new float[]{curve(wide, y) * 1.05f, curve(wide, y) * 1.45f, bend(y)}); // толстое топорище
         // проушина и плоский обух
         body(m, DARK, -9.0f, -5.3f, 10, 5, y -> {
             float end = y < -8.7f || y > -5.6f ? 0.9f : 1;

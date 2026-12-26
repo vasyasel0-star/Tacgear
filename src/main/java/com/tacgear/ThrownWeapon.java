@@ -1,5 +1,7 @@
 package com.tacgear;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -14,7 +16,12 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraftforge.common.Tags;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
@@ -37,6 +44,8 @@ public class ThrownWeapon extends AbstractArrow {
 
     /** Уже в кого-то попал: повторно урон не наносит. */
     private boolean spent;
+    /** Уже отскочил: второй раз не отскакивает. */
+    private boolean bounced;
     private int slot = -1, age;
 
     public ThrownWeapon(EntityType<? extends ThrownWeapon> type, Level level) {
@@ -103,6 +112,45 @@ public class ThrownWeapon extends AbstractArrow {
     @Override
     public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
         if (entityData.get(STUCK) < 0) super.lerpTo(x, y, z, yRot, xRot, steps, teleport);
+    }
+
+    /** Нож летит и падает молча: его слышно только при замахе и броске. */
+    @Override
+    public void playSound(SoundEvent sound, float volume, float pitch) {
+        if (axe()) super.playSound(sound, volume, pitch);
+    }
+
+    @Override
+    protected void onHitBlock(BlockHitResult result) {
+        BlockPos pos = result.getBlockPos();
+        BlockState block = level().getBlockState(pos);
+        // топор разбивает стекло и летит дальше
+        if (axe() && (block.is(Tags.Blocks.GLASS) || block.is(Tags.Blocks.GLASS_PANES))
+                && getOwner() instanceof Player player && player.mayBuild()) {
+            if (level().isClientSide) return;
+            if (level().mayInteract(player, pos)) {
+                level().destroyBlock(pos, false, player);
+                Vec3 motion = getDeltaMovement().scale(0.8);
+                // если сразу за стеклом стена, не проскакиваем сквозь неё
+                BlockHitResult next = level().clip(new ClipContext(position(), position().add(motion),
+                        ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+                if (next.getType() != HitResult.Type.MISS)
+                    motion = next.getLocation().subtract(position()).scale(0.9);
+                setDeltaMovement(motion);
+                return;
+            }
+        }
+        // брошенное в упор не успевает провернуться и отлетает
+        if (!bounced && tickCount <= 2) {
+            bounced = true;
+            Vec3 motion = getDeltaMovement();
+            Direction.Axis side = result.getDirection().getAxis();
+            setDeltaMovement(new Vec3(side == Direction.Axis.X ? -motion.x : motion.x,
+                    side == Direction.Axis.Y ? -motion.y : motion.y,
+                    side == Direction.Axis.Z ? -motion.z : motion.z).scale(0.25).add(0, 0.1, 0));
+            return;
+        }
+        super.onHitBlock(result);
     }
 
     @Override

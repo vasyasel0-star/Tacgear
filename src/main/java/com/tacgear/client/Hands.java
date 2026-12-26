@@ -77,9 +77,8 @@ final class Hands {
         pose.mulPose(basis(dir, back));
         pose.scale(thick, thick * length, thick); // предплечье длиннее, чтобы конец руки не попадал в кадр
         pose.translate(-center / 16f, -(10 - 2.1f / length) / 16f, 0); // кисть выступает за hand одинаково
-        part(right ? model.rightArm : model.leftArm, pose,
-                buffers.getBuffer(RenderType.entitySolid(player.getSkinTextureLocation())), light);
         VertexConsumer skin = buffers.getBuffer(RenderType.entityTranslucent(player.getSkinTextureLocation()));
+        part(right ? model.rightArm : model.leftArm, pose, skin, light);
         part(right ? model.rightSleeve : model.leftSleeve, pose, skin, light);
         if (player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof TacArmorItem item) {
             ArmorSet set = item.set;
@@ -102,9 +101,7 @@ final class Hands {
         float center = side * (slim ? 0.5f : 1);
         int width = slim ? 3 : 4;
         VertexConsumer skin = buffers.getBuffer(RenderType.entityTranslucent(player.getSkinTextureLocation()));
-        skinBox(pose, buffers.getBuffer(RenderType.entitySolid(player.getSkinTextureLocation())), light, rig, width,
-                right ? 40 : 32, right ? 16 : 48, 0);
-        skin = buffers.getBuffer(RenderType.entityTranslucent(player.getSkinTextureLocation()));
+        skinBox(pose, skin, light, rig, width, right ? 40 : 32, right ? 16 : 48, 0);
         skinBox(pose, skin, light, rig, width, right ? 40 : 48, right ? 32 : 48, 0.25f); // рукав
         if (player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof TacArmorItem item) {
             ArmorSet set = item.set;

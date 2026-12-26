@@ -6,7 +6,6 @@ import com.mojang.math.Axis;
 import com.tacgear.TacGear;
 import com.tacgear.ThrowingItem;
 import com.tacgear.ThrownWeapon;
-import com.tacgear.core.ArmRig;
 import com.tacgear.core.ThrowAnim;
 import com.tacgear.core.ThrowModels;
 import net.minecraft.client.Minecraft;
@@ -84,10 +83,6 @@ public final class ThrowRender {
         return Hands.basis(d.negate(), edge.negate());
     }
 
-    private static float[] xyz(Vector3f v) {
-        return new float[]{v.x, v.y, v.z};
-    }
-
     /** Обычная майнкрафтовская рука и оружие в ней; v из {@link ThrowAnim}. */
     static void hand(PoseStack pose, MultiBufferSource buffers, int light, LocalPlayer player, int right,
                      float[] v, boolean axe, boolean weapon) {
@@ -98,20 +93,23 @@ public final class ThrowRender {
             Vector3f wrist = new Vector3f(dir).mul(-0.015f).add(hand);
             Hands.arm(pose, buffers, light, player, -right, wrist, dir, new Vector3f(right * 0.6f, -0.2f, -1), 0.85f, 1.7f, null);
         } else {
-            // рука с локтем: в уколе суставы заданы, иначе переносятся вместе с ножом, и хват не меняется
-            Vector3f[] joint = new Vector3f[3];
-            float[] r = ThrowAnim.rest(false);
-            Quaternionf move = new Quaternionf(turn).mul(turn(right, r).conjugate());
-            for (int i = 0; i < 3; i++) {
-                float[] from = v.length > 9 ? v : com.tacgear.core.KnifeStab.REST_ARM;
-                int at = v.length > 9 ? 9 + i * 3 : i * 3;
-                joint[i] = new Vector3f(right * from[at], from[at + 1], from[at + 2]);
-                if (v.length <= 9)
-                    joint[i].sub(right * r[0], r[1], r[2]).rotate(move).add(hand);
+            // рука рисуется тем же способом, что и с топором
+            float[] r = ThrowAnim.rest(false), f = ThrowAnim.fist();
+            Vector3f rest = new Vector3f(right * r[0], r[1], r[2]);
+            Vector3f dir = new Vector3f(right * -0.035f, 0, -0.999f).normalize();
+            pose.pushPose();
+            if (v.length > 9) { // укол: предплечье смотрит от локтя к кулаку
+                dir = new Vector3f(right * (v[15] - v[12]), v[16] - v[13], v[17] - 0.015f - v[14]).normalize();
+                Vector3f wrist = new Vector3f(dir).mul(-0.015f).add(right * v[15], v[16], v[17] - 0.015f);
+                Hands.arm(pose, buffers, light, player, -right, wrist, dir, new Vector3f(right * 0.6f, -0.2f, -1), 0.77f, 1.55f, null);
+            } else { // остальное: рука переносится вместе с ножом, хват не меняется
+                Vector3f wrist = new Vector3f(dir).mul(-0.015f).add(rest).add(right * f[0], f[1], f[2]);
+                pose.translate(hand.x, hand.y, hand.z);
+                pose.mulPose(turn(right, v).mul(turn(right, r).conjugate()));
+                pose.translate(-rest.x, -rest.y, -rest.z);
+                Hands.arm(pose, buffers, light, player, -right, wrist, dir, new Vector3f(right * 0.6f, -0.2f, -1), 0.77f, 1.55f, null);
             }
-            ArmRig rig = ArmRig.through(xyz(joint[0]), xyz(joint[1]), xyz(joint[2]));
-            rig.thick = 0.77f / 0.6f;
-            Hands.bentArm(pose, buffers, light, player, -right, rig);
+            pose.popPose();
         }
         float scale = scale(axe);
         pose.pushPose();
