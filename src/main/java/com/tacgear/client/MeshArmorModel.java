@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import com.tacgear.TacGear;
 import com.tacgear.core.ArmorSet;
 import com.tacgear.core.Designs;
+import com.tacgear.core.Flags;
 import com.tacgear.core.Geometry;
 import com.tacgear.core.Mesh;
 import net.minecraft.client.Minecraft;
@@ -59,12 +60,26 @@ public class MeshArmorModel extends HumanoidModel<LivingEntity> {
                     .getBuffer(RenderType.entityTranslucent(texture));
             parts(pose, glass, true, light, overlay, r, g, b, a);
         }
+        if (slot == EquipmentSlot.CHEST) flags(pose, light, overlay, r, g, b, a);
         if (hot) {
             VertexConsumer white = Minecraft.getInstance().renderBuffers().bufferSource()
                     .getBuffer(RenderType.entityTranslucentEmissive(Thermal.WHITE));
             parts(pose, white, false, 0xF000F0, OverlayTexture.NO_OVERLAY, 1, 1, 1, 0.8f);
         }
         pose.popPose();
+    }
+
+    /** Флаги на рукавах рисуются отдельной текстурой после самой формы. */
+    private void flags(PoseStack pose, int light, int overlay, float r, float g, float b, float a) {
+        for (int side = -1; side <= 1; side += 2) {
+            ModelPart arm = side < 0 ? rightArm : leftArm;
+            if (!arm.visible || !Flags.has(set, side)) continue;
+            pose.pushPose();
+            arm.translateAndRotate(pose);
+            MeshRender.emit(Flags.mesh(set, side), pose, Minecraft.getInstance().renderBuffers().bufferSource()
+                    .getBuffer(RenderType.entityCutoutNoCull(Hands.FLAGS)), light, overlay, r, g, b, a);
+            pose.popPose();
+        }
     }
 
     private void parts(PoseStack pose, VertexConsumer buffer, boolean glass, int light, int overlay,

@@ -21,7 +21,7 @@ public final class Network {
     private Network() {}
 
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(TacGear.ID, "main"), () -> "3", "3"::equals, "3"::equals);
+            new ResourceLocation(TacGear.ID, "main"), () -> "4", "4"::equals, "4"::equals);
 
     private record ToggleGoggles() {}
 
@@ -34,7 +34,25 @@ public final class Network {
 
     private record SetStyle(int slot, String camo, int shape) {}
 
+    private record Radio(boolean offhand, int action, String id) {}
+
+    public static void radio(boolean offhand, int action, String id) {
+        CHANNEL.sendToServer(new Radio(offhand, action, id));
+    }
+
     static void register() {
+        CHANNEL.registerMessage(5, Radio.class, (msg, buf) -> {
+            buf.writeBoolean(msg.offhand());
+            buf.writeVarInt(msg.action());
+            buf.writeUtf(msg.id(), 40);
+        }, buf -> new Radio(buf.readBoolean(), buf.readVarInt(), buf.readUtf(40)), (msg, context) -> {
+            context.get().enqueueWork(() -> {
+                ServerPlayer player = context.get().getSender();
+                if (player != null) RadioItem.action(player, msg.offhand() ? net.minecraft.world.InteractionHand.OFF_HAND
+                        : net.minecraft.world.InteractionHand.MAIN_HAND, msg.action(), msg.id());
+            });
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(4, ToggleLamp.class, (msg, buf) -> {}, buf -> new ToggleLamp(), (msg, context) -> {
             context.get().enqueueWork(() -> lamp(context.get().getSender()));
             context.get().setPacketHandled(true);

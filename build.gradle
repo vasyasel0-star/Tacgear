@@ -17,7 +17,12 @@ minecraft {
     }
 }
 
+repositories {
+    maven { url = 'https://maven.maxhenkel.de/repository/public' }
+}
+
 dependencies {
+    compileOnly 'de.maxhenkel.voicechat:voicechat-api:2.5.0'
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 }
 

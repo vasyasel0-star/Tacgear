@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import com.tacgear.MedkitItem;
 import com.tacgear.TacGear;
 import com.tacgear.core.ArmRig;
+import com.tacgear.core.GearAnim;
 import com.tacgear.core.Geometry;
 import com.tacgear.core.Medkit;
 import com.tacgear.core.MedkitAnim;
@@ -14,6 +15,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import org.joml.Vector3f;
 
 import java.util.function.Consumer;
@@ -26,14 +28,24 @@ final class MedkitView {
     static final ResourceLocation ITEMS = new ResourceLocation(TacGear.ID, "textures/misc/medkit_items.png");
     private static final ResourceLocation SYRINGE = new ResourceLocation(TacGear.ID, "textures/misc/syringe.png");
 
+    private static final float IN_BAG = 0.5f;
+    /** На сколько ниже держим закрытую аптечку: больше число, ниже рука. */
+    private static final float HOLD_DROP = 0.2f;
+
     static void render(PoseStack pose, MultiBufferSource buffers, int light, LocalPlayer player, int right, float partial) {
-        draw(pose, buffers, light, player, right, MedkitItem.USE_TICKS - player.getUseItemRemainingTicks() + partial, true);
+        float t = MedkitItem.USE_TICKS - player.getUseItemRemainingTicks() + partial;
+        // в начале лечения рука плавно поднимается из положения «в руке», в конце возвращается в него
+        float low = 1 - GearAnim.smooth(t / 8) + GearAnim.smooth((t - 101) / 6);
+        pose.pushPose();
+        pose.translate(0, -HOLD_DROP * low, 0);
+        draw(pose, buffers, light, player, right, t, true);
+        pose.popPose();
     }
 
     /** Аптечка просто в руке: закрытая, стоит на руке так же, как в начале лечения. */
     static void hold(PoseStack pose, MultiBufferSource buffers, int light, LocalPlayer player, int right, float down) {
         pose.pushPose();
-        pose.translate(0, -down, 0);
+        pose.translate(0, -down - HOLD_DROP, 0);
         draw(pose, buffers, light, player, right, 0, false);
         pose.popPose();
     }
@@ -57,7 +69,7 @@ final class MedkitView {
         bag(pose, buffers, light, f.lid, f.zip, OverlayTexture.NO_OVERLAY);
         pose.popPose();
 
-        if (using && f.syringeVisible) syringe(pose, buffers, light, right, f);
+        if (using && f.syringeVisible) syringe(pose, buffers, light, right, f, t);
         if (f.cap != null) {
             pose.pushPose();
             pose.translate(right * f.cap[0], f.cap[1], f.cap[2]);
@@ -88,12 +100,14 @@ final class MedkitView {
         pose.popPose();
     }
 
-    private static void syringe(PoseStack pose, MultiBufferSource buffers, int light, int right, MedkitAnim.Frame f) {
+    private static void syringe(PoseStack pose, MultiBufferSource buffers, int light, int right, MedkitAnim.Frame f, float t) {
         int overlay = OverlayTexture.NO_OVERLAY;
         pose.pushPose();
         pose.translate(right * f.syringe[0], f.syringe[1], f.syringe[2]);
         pose.mulPose(Hands.basis(v(f.axis, right), new Vector3f(0, 0, -1)));
-        float s = f.syringeInBag ? MedkitAnim.BAG_SCALE * 0.7f : MedkitAnim.SYRINGE_SCALE;
+        // в кармашке шприц маленький, вынутый плавно доходит до размера в руке
+        float s = f.syringeInBag ? MedkitAnim.BAG_SCALE * IN_BAG
+                : Mth.lerp(GearAnim.smooth((t - 34) / 5), MedkitAnim.BAG_SCALE * IN_BAG, MedkitAnim.SYRINGE_SCALE);
         pose.scale(s, s, s);
         part(pose, buffers, light, SYRINGE, "syringe", Medkit::syringe, overlay);
         float seal = 1.3f - 3.6f * f.push; // уплотнитель идёт от середины к игле

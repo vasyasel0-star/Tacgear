@@ -47,6 +47,13 @@ public final class Mesh {
         int ui = nx > nz && nx > ny ? 2 : 0, vi = ny > nx && ny > nz ? 2 : 1;
         float[] c = {cx, cy, cz};
         if ((paint == Paint.GLASS) != glassPass) return;
+        // грань камуфляжа целиком сдвигается внутрь своего участка: иначе на крупных гранях
+        // координаты уходят за край и захватывают соседние цвета атласа (белые клинья на аптечке)
+        float du = 0, dv = 0;
+        if (paint == Paint.CAMO) {
+            du = inside(c[ui], ui);
+            dv = inside(c[vi], vi);
+        }
         for (float[] q : quad) {
             float u, v;
             if (paint == Paint.GLASS) {
@@ -54,14 +61,26 @@ public final class Mesh {
                 v = 0.05f + q[7] * 0.9f;
             } else if (paint == Paint.CAMO) {
                 float a = c[ui] / 24f, b = c[vi] / 24f;
-                u = 0.74f * (0.15f + 0.7f * (a - (float) Math.floor(a)) + (q[ui] - c[ui]) / 24f);
-                v = 0.15f + 0.7f * (b - (float) Math.floor(b)) + (q[vi] - c[vi]) / 24f;
+                u = 0.74f * (0.15f + 0.7f * (a - (float) Math.floor(a)) + (q[ui] - c[ui]) / 24f + du);
+                v = 0.15f + 0.7f * (b - (float) Math.floor(b)) + (q[vi] - c[vi]) / 24f + dv;
             } else {
                 u = 0.76f + q[6] * 0.22f;
                 v = (paint.ordinal() - 1) * 0.25f + 0.01f + q[7] * 0.23f;
             }
             sink.vertex(q[0], q[1], q[2], u, v, q[3], q[4], q[5], paint == Paint.GLOW && !matte);
         }
+    }
+    /** На сколько сдвинуть грань по оси axis, чтобы все её точки остались внутри 0..1. */
+    private float inside(float center, int axis) {
+        float a = center / 24f, base = 0.15f + 0.7f * (a - (float) Math.floor(a));
+        float lo = base, hi = base;
+        for (float[] q : quad) {
+            float t = base + (q[axis] - center) / 24f;
+            lo = Math.min(lo, t);
+            hi = Math.max(hi, t);
+        }
+        if (lo < 0.005f) return 0.005f - lo;
+        return hi > 0.995f ? 0.995f - hi : 0;
     }
     /**
      * Суперэллипсоид: n=2 шар, n=6 скруглённый корпус.

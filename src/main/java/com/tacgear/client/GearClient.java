@@ -35,7 +35,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class GearClient {
     private GearClient() {}
 
-    private static final ResourceLocation TEXTURE = new ResourceLocation(TacGear.ID, "textures/misc/gear.png");
+    private static final ResourceLocation TEXTURE = new ResourceLocation(TacGear.ID, "textures/misc/binoculars.png");
     private static final float RAISE_TICKS = 6;
 
     private static final class Renderer extends BlockEntityWithoutLevelRenderer {
@@ -131,6 +131,11 @@ public final class GearClient {
             event.setCanceled(true);
             return;
         }
+        if (event.getItemStack().getItem() instanceof com.tacgear.SapperShovelItem && main) {
+            event.setCanceled(true);
+            CampRender.shovelHand(pose, buffers, light, player, right, partial, down);
+            return;
+        }
         if (player.getMainHandItem().getItem() instanceof BinocularItem) {
             event.setCanceled(true);
             if (main) drawBinoculars(pose, buffers, light, player, raise(player, partial), down);
@@ -152,7 +157,7 @@ public final class GearClient {
         pose.translate(c.x, c.y, c.z);
         pose.mulPose(Hands.basis(new Vector3f(0, Mth.lerp(t, -0.35f, 0), 1), new Vector3f(0, -1, Mth.lerp(t, -0.35f, 0))));
         pose.scale(0.55f, 0.55f, 0.55f);
-        Hands.mesh(pose, buffers, light, Hands.GEAR, "binoculars", Gear::binoculars);
+        Hands.mesh(pose, buffers, light, TEXTURE, "binoculars", Gear::binoculars);
         pose.popPose();
     }
 

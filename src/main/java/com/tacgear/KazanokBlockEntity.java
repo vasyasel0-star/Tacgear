@@ -1,0 +1,92 @@
+package com.tacgear;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.Containers;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CampfireCookingRecipe;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.Optional;
+
+/** Четыре порции, готовятся по рецептам обычного костра. */
+public class KazanokBlockEntity extends BlockEntity {
+    public final NonNullList<ItemStack> items = NonNullList.withSize(4, ItemStack.EMPTY);
+    private final int[] time = new int[4];
+
+    public KazanokBlockEntity(BlockPos pos, BlockState state) {
+        super(TacGear.KAZANOK_ENTITY.get(), pos, state);
+    }
+
+    public Optional<CampfireCookingRecipe> recipe(ItemStack stack) {
+        if (level == null || stack.isEmpty()) return Optional.empty();
+        return level.getRecipeManager().getRecipeFor(RecipeType.CAMPFIRE_COOKING, new SimpleContainer(stack), level);
+    }
+
+    boolean put(ItemStack held, boolean creative) {
+        for (int i = 0; i < items.size(); i++) {
+            if (!items.get(i).isEmpty()) continue;
+            items.set(i, held.copyWithCount(1));
+            time[i] = 0;
+            if (!creative) held.shrink(1);
+            changed();
+            return true;
+        }
+        return false;
+    }
+
+    static void cook(Level level, BlockPos pos, BlockState state, KazanokBlockEntity be) {
+        if (!state.getValue(KazanokBlock.LIT)) return;
+        for (int i = 0; i < be.items.size(); i++) {
+            ItemStack raw = be.items.get(i);
+            if (raw.isEmpty()) continue;
+            var recipe = be.recipe(raw);
+            if (recipe.isPresent() && ++be.time[i] < recipe.get().getCookingTime()) continue;
+            ItemStack done = recipe.map(r -> r.assemble(new SimpleContainer(raw), level.registryAccess())).orElse(raw);
+            Containers.dropItemStack(level, pos.getX(), pos.getY() + 0.8, pos.getZ(), done);
+            be.items.set(i, ItemStack.EMPTY);
+            be.changed();
+        }
+        be.setChanged();
+    }
+
+    private void changed() {
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    @Override
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        items.clear();
+        ContainerHelper.loadAllItems(tag, items);
+        int[] saved = tag.getIntArray("time");
+        System.arraycopy(saved, 0, time, 0, Math.min(saved.length, time.length));
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        ContainerHelper.saveAllItems(tag, items, true);
+        tag.putIntArray("time", time);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag() {
+        return saveWithoutMetadata();
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+}

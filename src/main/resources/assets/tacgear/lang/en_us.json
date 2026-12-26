@@ -153,5 +153,16 @@
   "key.tacgear.wrist": "Wrist device",
   "message.tacgear.no_wrist": "You need the Zone Wanderer chestplate",
   "item.tacgear.lighter": "Army lighter",
-  "item.tacgear.binoculars": "Binoculars"
+  "item.tacgear.binoculars": "Binoculars",
+  "item.tacgear.sapper_shovel": "Sapper Shovel",
+  "item.tacgear.radio": "Radio",
+  "block.tacgear.kazanok": "Camp Cooking Pot",
+  "block.tacgear.tent": "Tent",
+  "message.tacgear.radio.channel": "Radio: channel %s",
+  "message.tacgear.radio.here": "Radio [%s] %s: I am at %s %s %s (%s m)",
+  "message.tacgear.radio.target": "Radio [%s] %s: marker %s %s %s (%s m)",
+  "tooltip.tacgear.radio": "Right-click: menu. Shift+right-click: mark what you look at",
+  "message.tacgear.tent.night": "Spawn point set. The tent skips the night only when you are alone",
+  "screen.tacgear.radio.send": "Send my coordinates",
+  "screen.tacgear.radio.friends": "Contacts (empty = whole channel)"
 }

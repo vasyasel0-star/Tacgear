@@ -153,5 +153,16 @@
   "key.tacgear.wrist": "Наручный прибор",
   "message.tacgear.no_wrist": "Нужен нагрудник бродяги Зоны",
   "item.tacgear.lighter": "Армейская зажигалка",
-  "item.tacgear.binoculars": "Бинокль"
+  "item.tacgear.binoculars": "Бинокль",
+  "item.tacgear.sapper_shovel": "Сапёрная лопата",
+  "item.tacgear.radio": "Рация",
+  "block.tacgear.kazanok": "Походный котелок",
+  "block.tacgear.tent": "Палатка",
+  "message.tacgear.radio.channel": "Рация: канал %s",
+  "message.tacgear.radio.here": "Рация [%s] %s: я здесь %s %s %s (%s м)",
+  "message.tacgear.radio.target": "Рация [%s] %s: метка %s %s %s (%s м)",
+  "tooltip.tacgear.radio": "ПКМ: меню. Shift+ПКМ: метка на то, куда смотрите",
+  "message.tacgear.tent.night": "Точка возрождения сохранена. Пропустить ночь здесь можно только в одиночку",
+  "screen.tacgear.radio.send": "Передать мои координаты",
+  "screen.tacgear.radio.friends": "Свои (пусто = слышат все на канале)"
 }

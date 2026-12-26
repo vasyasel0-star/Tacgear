@@ -45,6 +45,20 @@ public class TacGear {
 
     public static final RegistryObject<Item> LIGHTER = ITEMS.register("lighter", LighterItem::new);
 
+    public static final RegistryObject<Item> SHOVEL = ITEMS.register("sapper_shovel", SapperShovelItem::new);
+    public static final RegistryObject<Item> RADIO = ITEMS.register("radio", RadioItem::new);
+
+    public static final RegistryObject<Block> KAZANOK_BLOCK = BLOCKS.register("kazanok", KazanokBlock::new);
+    public static final RegistryObject<Item> KAZANOK =
+            ITEMS.register("kazanok", () -> new CampBlockItem(KAZANOK_BLOCK.get(), "kazanok"));
+    public static final RegistryObject<BlockEntityType<KazanokBlockEntity>> KAZANOK_ENTITY = BLOCK_ENTITIES.register("kazanok",
+            () -> BlockEntityType.Builder.of(KazanokBlockEntity::new, KAZANOK_BLOCK.get()).build(null));
+
+    public static final RegistryObject<Block> TENT_BLOCK = BLOCKS.register("tent", TentBlock::new);
+    public static final RegistryObject<Item> TENT = ITEMS.register("tent", () -> new CampBlockItem(TENT_BLOCK.get(), "tent"));
+    public static final RegistryObject<BlockEntityType<TentBlockEntity>> TENT_ENTITY = BLOCK_ENTITIES.register("tent",
+            () -> BlockEntityType.Builder.of(TentBlockEntity::new, TENT_BLOCK.get()).build(null));
+
     static List<RegistryObject<Item>> armor() { return ALL; }
 
     static {
@@ -60,6 +74,10 @@ public class TacGear {
                     out.accept(MEDKIT.get());
                     out.accept(BINOCULARS.get());
                     out.accept(LIGHTER.get());
+                    out.accept(SHOVEL.get());
+                    out.accept(RADIO.get());
+                    out.accept(KAZANOK.get());
+                    out.accept(TENT.get());
                     ALL.forEach(item -> out.accept(item.get()));
                 })
                 .build());

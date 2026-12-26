@@ -7,6 +7,7 @@ import com.tacgear.TacGear;
 import com.tacgear.core.ArmRig;
 import com.tacgear.core.ArmorSet;
 import com.tacgear.core.Designs;
+import com.tacgear.core.Flags;
 import com.tacgear.core.Geometry;
 import com.tacgear.core.Mesh;
 import net.minecraft.client.Minecraft;
@@ -31,6 +32,8 @@ final class Hands {
     private Hands() {}
 
     static final ResourceLocation GEAR = new ResourceLocation(TacGear.ID, "textures/misc/gear.png");
+
+    static final ResourceLocation FLAGS = new ResourceLocation(TacGear.ID, "textures/misc/flags.png");
 
     /** Поворот, при котором ось Y модели смотрит вдоль y, а ось Z примерно вдоль z. */
     static Quaternionf basis(Vector3f y, Vector3f z) {
@@ -82,6 +85,10 @@ final class Hands {
             mesh(pose, buffers, light, new ResourceLocation(TacGear.ID, "textures/armor/" + set.id() + ".png"),
                     set.id() + (right ? ":rarm" : ":larm"), m -> Designs.arm(m, set, side));
         }
+        if (player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof TacArmorItem item
+                && Flags.has(item.set, side))
+            MeshRender.emit(Flags.mesh(item.set, side), pose, buffers.getBuffer(RenderType.entityCutoutNoCull(FLAGS)),
+                    light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
         if (onArm != null) onArm.accept(pose);
         pose.popPose();
     }
@@ -105,6 +112,15 @@ final class Hands {
                 float y = d[i + 1] * 16;
                 vertex(pose, armor, rig.point(d[i] * 16 - center, y, d[i + 2] * 16), d[i + 3], d[i + 4],
                         d[i + 8] > 0 ? 0xF000F0 : light, rig.normal(y, d[i + 5], d[i + 6], d[i + 7]));
+            }
+            if (Flags.has(set, side)) {
+                float[] flag = Flags.mesh(set, side);
+                VertexConsumer cloth = buffers.getBuffer(RenderType.entityCutoutNoCull(FLAGS));
+                for (int i = 0; i < flag.length; i += Geometry.STRIDE) {
+                    float y = flag[i + 1] * 16;
+                    vertex(pose, cloth, rig.point(flag[i] * 16 - center, y, flag[i + 2] * 16), flag[i + 3], flag[i + 4],
+                            light, rig.normal(y, flag[i + 5], flag[i + 6], flag[i + 7]));
+                }
             }
         }
     }

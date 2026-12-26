@@ -32,6 +32,8 @@ public final class ModClientEvents {
     @SubscribeEvent
     public static void renderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(com.tacgear.TacGear.BACKPACK_ENTITY.get(), context -> BackpackRender.block());
+        event.registerBlockEntityRenderer(com.tacgear.TacGear.KAZANOK_ENTITY.get(), context -> CampRender.kazanok());
+        event.registerBlockEntityRenderer(com.tacgear.TacGear.TENT_ENTITY.get(), context -> CampRender.tent());
     }
 
     @SubscribeEvent
