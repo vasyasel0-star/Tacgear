@@ -148,6 +148,10 @@ public final class LighterRender {
                                  int light, int overlay) {
             boolean lit = context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
                     || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
+            if (context == ItemDisplayContext.GUI) {
+                Icons.draw(pose, buffers, "lighter");
+                return;
+            }
             pose.pushPose();
             pose.translate(0.5f, 0.5f, 0.5f);
             pose.scale(1, -1, -1);

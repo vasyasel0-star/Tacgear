@@ -1,5 +1,5 @@
 {
-  "itemGroup.tacgear": "Tactical Gear",
+  "itemGroup.tacgear": "Gear and Weapons",
   "item.tacgear.nato_helmet": "NATO Multicam: Helmet",
   "item.tacgear.nato_chestplate": "NATO Multicam: Chestplate",
   "item.tacgear.nato_leggings": "NATO Multicam: Leggings",
@@ -166,5 +166,9 @@
   "item.tacgear.tomahawk": "Tomahawk",
   "item.tacgear.throwing_knife": "Throwing Knife",
   "key.tacgear.throw": "Aim throw (hold)",
-  "entity.tacgear.thrown_weapon": "Thrown weapon"
+  "entity.tacgear.thrown_weapon": "Thrown weapon",
+  "itemGroup.tacgear.army": "Armor: World Armies",
+  "itemGroup.tacgear.camo": "Armor: Camouflage",
+  "itemGroup.tacgear.special": "Armor: Special Forces",
+  "itemGroup.tacgear.history": "Armor: History and Stalkers"
 }

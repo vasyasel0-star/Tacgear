@@ -21,6 +21,10 @@ public final class ThrowModels {
 
     /** Сетка со сглаженными нормалями; нормаль смотрит от точки inside. */
     private static void grid(Mesh m, float[] region, int ni, int nj, Surface s, Inside inside) {
+        // подробность: в руке 60% сетки, вдали 30%, полная только для иконок
+        float k = m.lod >= 0.9f ? 1 : m.lod < 0.5f ? 0.3f : 0.6f;
+        ni = Math.max(Math.min(ni, 2), Math.round(ni * k));
+        nj = Math.max(Math.min(nj, 8), Math.round(nj * k));
         float[][][] p = new float[ni + 1][nj + 1][];
         for (int i = 0; i <= ni; i++)
             for (int j = 0; j <= nj; j++) p[i][j] = s.at((float) i / ni, (float) j / nj);

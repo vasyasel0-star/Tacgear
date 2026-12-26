@@ -27,6 +27,10 @@ public final class MedkitRenderer extends BlockEntityWithoutLevelRenderer {
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers,
                              int light, int overlay) {
+        if (context == ItemDisplayContext.GUI) {
+            Icons.draw(pose, buffers, "medkit");
+            return;
+        }
         pose.pushPose();
         pose.translate(0.5f, 0.5f, 0.5f);
         pose.scale(1, -1, -1);

@@ -30,7 +30,8 @@ public final class BackpackRender {
                 @Override
                 public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers,
                                          int light, int overlay) {
-                    draw(stack, 0, pose, buffers, light, overlay);
+                    if (context == ItemDisplayContext.GUI) Icons.draw(pose, buffers, "backpack_" + BackpackItem.camo(stack));
+                    else draw(stack, 0, pose, buffers, light, overlay);
                 }
             };
         }

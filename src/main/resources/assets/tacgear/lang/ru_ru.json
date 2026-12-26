@@ -1,5 +1,5 @@
 {
-  "itemGroup.tacgear": "Тактическая броня",
+  "itemGroup.tacgear": "Снаряжение и оружие",
   "item.tacgear.nato_helmet": "НАТО Мультикам: шлем",
   "item.tacgear.nato_chestplate": "НАТО Мультикам: нагрудник",
   "item.tacgear.nato_leggings": "НАТО Мультикам: поножи",
@@ -166,5 +166,9 @@
   "item.tacgear.tomahawk": "Томагавк",
   "item.tacgear.throwing_knife": "Метательный нож",
   "key.tacgear.throw": "Прицел для броска (держать)",
-  "entity.tacgear.thrown_weapon": "Брошенное оружие"
+  "entity.tacgear.thrown_weapon": "Брошенное оружие",
+  "itemGroup.tacgear.army": "Броня: армии мира",
+  "itemGroup.tacgear.camo": "Броня: камуфляж",
+  "itemGroup.tacgear.special": "Броня: спецслужбы",
+  "itemGroup.tacgear.history": "Броня: история и сталкеры"
 }

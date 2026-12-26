@@ -47,6 +47,21 @@ public class ThrownWeapon extends AbstractArrow {
     /** Уже отскочил: второй раз не отскакивает. */
     private boolean bounced;
     private int slot = -1, age;
+    /** Кнопка или плита, которую оружие держит нажатой. */
+    BlockPos held;
+
+    private void release() {
+        if (held == null) return;
+        WeaponTriggers.release(level(), held);
+        held = null;
+    }
+
+    /** Подобрали или исчезло: отпускаем. При выгрузке чанка ничего не трогаем. */
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!level().isClientSide && reason.shouldDestroy()) release();
+        super.remove(reason);
+    }
 
     public ThrownWeapon(EntityType<? extends ThrownWeapon> type, Level level) {
         super(type, level);
@@ -85,8 +100,18 @@ public class ThrownWeapon extends AbstractArrow {
             return;
         }
         super.tick();
+        if (!level().isClientSide && held != null) {
+            if (inGround) WeaponTriggers.hold(level(), held);
+            else release();
+        }
         // топор тяжелее и падает круче стрелы
         if (!inGround && axe()) setDeltaMovement(getDeltaMovement().add(0, -0.015, 0));
+    }
+
+    /** Сквозь другие брошенные ножи и топоры пролетаем: в одну точку можно всадить хоть все. */
+    @Override
+    protected boolean canHitEntity(Entity entity) {
+        return !spent && !(entity instanceof ThrownWeapon) && super.canHitEntity(entity);
     }
 
     /** Двигается вместе с телом, в котором торчит. Цель умерла или пропала: падает на землю. */
@@ -151,11 +176,7 @@ public class ThrownWeapon extends AbstractArrow {
             return;
         }
         super.onHitBlock(result);
-    }
-
-    @Override
-    protected boolean canHitEntity(Entity entity) {
-        return !spent && super.canHitEntity(entity);
+        if (!level().isClientSide && getOwner() instanceof Player player) WeaponTriggers.hit(this, result, player);
     }
 
     @Override
@@ -168,6 +189,8 @@ public class ThrownWeapon extends AbstractArrow {
         float damage = entityData.get(ITEM).getItem() instanceof ThrowingItem item ? item.throwDamage() : 0;
         Entity owner = getOwner();
         spent = true;
+        // второй клинок вдогонку не должен отскакивать из-за секундной неуязвимости после первого
+        target.invulnerableTime = 0;
         if (!target.hurt(damageSources().trident(this, owner == null ? this : owner), head ? damage * 3 : damage)) {
             setDeltaMovement(motion.scale(-0.1)); // отскочил от щита или неуязвимой цели
             return;
@@ -249,6 +272,7 @@ public class ThrownWeapon extends AbstractArrow {
         tag.putBoolean("Spent", spent);
         tag.putInt("Slot", slot);
         tag.putInt("Age", age);
+        if (held != null) tag.putLong("Held", held.asLong());
     }
 
     @Override
@@ -258,5 +282,6 @@ public class ThrownWeapon extends AbstractArrow {
         spent = tag.getBoolean("Spent");
         slot = tag.getInt("Slot");
         age = tag.getInt("Age");
+        held = tag.contains("Held") ? BlockPos.of(tag.getLong("Held")) : null;
     }
 }

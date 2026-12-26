@@ -3,6 +3,7 @@ package com.tacgear;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import com.tacgear.core.ArmorSet;
+import static com.tacgear.core.ArmorSet.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
@@ -74,7 +75,7 @@ public class TacGear {
                 ALL.add(ITEMS.register(set.id() + "_" + type.getName(), () -> new TacArmorItem(set, type)));
         TABS.register("main", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.tacgear"))
-                .icon(() -> new ItemStack(ALL.get(0).get()))
+                .icon(() -> new ItemStack(BACKPACK.get()))
                 .displayItems((params, out) -> {
                     out.accept(BACKPACK.get());
                     out.accept(MEDKIT.get());
@@ -86,9 +87,34 @@ public class TacGear {
                     out.accept(RADIO.get());
                     out.accept(KAZANOK.get());
                     out.accept(TENT.get());
-                    ALL.forEach(item -> out.accept(item.get()));
                 })
                 .build());
+        armorTab("army", NATO, RU_EMR, RU_FORMA, UA_MM14, US_MARINE, BRITISH, GERMAN, FRENCH);
+        armorTab("camo", GHILLIE, GHILLIE_WINTER, FINN_SNIPER, FOREST, DESERT, ARCTIC, URBAN, BLACK_MULTICAM, NIGHT_OPS);
+        armorTab("special", SWAT, POLICE, FIREFIGHTER, EOD, JUGGERNAUT, TANKER, CHEM_LAB, RAD_SUIT);
+        armorTab("history", USSR_1941, USSR_PILOTKA, USSR_AFGHAN, WEHR_FIELD, WEHR_OFFICER, ZONE_WANDERER, TUNNEL_RANGER);
+    }
+
+    /** Ряд вкладки = 9 клеток: комплект, рюкзак в его расцветке, следующий комплект. */
+    private static void armorTab(String name, ArmorSet... sets) {
+        TABS.register(name, () -> CreativeModeTab.builder()
+                .title(Component.translatable("itemGroup.tacgear." + name))
+                .icon(() -> new ItemStack(piece(sets[0], ArmorItem.Type.HELMET)))
+                .displayItems((params, out) -> {
+                    for (int i = 0; i < sets.length; i++) {
+                        for (ArmorItem.Type type : ArmorItem.Type.values()) out.accept(piece(sets[i], type));
+                        if (i % 2 == 0) {
+                            ItemStack bag = new ItemStack(BACKPACK.get());
+                            BackpackItem.setStyle(bag, sets[i].id(), 0);
+                            out.accept(bag);
+                        }
+                    }
+                })
+                .build());
+    }
+
+    private static Item piece(ArmorSet set, ArmorItem.Type type) {
+        return ALL.get(set.ordinal() * ArmorItem.Type.values().length + type.ordinal()).get();
     }
 
     public TacGear() {

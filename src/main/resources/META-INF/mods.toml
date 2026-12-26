@@ -6,7 +6,9 @@ license="MIT"
 modId="tacgear"
 version="1.2.0"
 displayName="Tactical Gear 3D"
-description="20 комплектов тактической и футуристической брони"
+authors="stx-mods"
+logoFile="logo.png"
+description="32 armor sets, gear and throwing weapons / 32 комплекта брони, снаряжение и метательное оружие"
 
 [[dependencies.tacgear]]
 modId="minecraft"

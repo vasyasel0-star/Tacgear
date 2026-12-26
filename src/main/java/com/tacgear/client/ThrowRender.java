@@ -6,6 +6,8 @@ import com.mojang.math.Axis;
 import com.tacgear.TacGear;
 import com.tacgear.ThrowingItem;
 import com.tacgear.ThrownWeapon;
+import com.tacgear.core.Geometry;
+import com.tacgear.core.Mesh;
 import com.tacgear.core.ThrowAnim;
 import com.tacgear.core.ThrowModels;
 import net.minecraft.client.Minecraft;
@@ -24,6 +26,8 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.util.function.Consumer;
+
 /** Отрисовка томагавка и ножа: в руке, в инвентаре и в полёте. */
 public final class ThrowRender {
     private ThrowRender() {}
@@ -31,8 +35,14 @@ public final class ThrowRender {
     private static final ResourceLocation SKIN = new ResourceLocation(TacGear.ID, "textures/misc/throw.png");
 
     private static void mesh(PoseStack pose, MultiBufferSource buffers, int light, boolean axe) {
-        Hands.mesh(pose, buffers, light, SKIN, axe ? "tomahawk" : "throwing_knife",
-                axe ? ThrowModels::tomahawk : ThrowModels::knife);
+        mesh(pose, buffers, light, axe, false);
+    }
+
+    /** far: упрощённая модель для лежащих и летящих вдалеке. */
+    private static void mesh(PoseStack pose, MultiBufferSource buffers, int light, boolean axe, boolean far) {
+        Consumer<Mesh> design = axe ? ThrowModels::tomahawk : ThrowModels::knife;
+        MeshRender.emit(Geometry.get(axe ? "tomahawk" : "throwing_knife", false, far, design), pose,
+                buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN)), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
     }
 
     private static final class Items extends BlockEntityWithoutLevelRenderer {
@@ -45,6 +55,10 @@ public final class ThrowRender {
                                  int light, int overlay) {
             // тип берём из предмета: при регистрации Item поле axe ещё не заполнено
             boolean axe = stack.getItem() instanceof ThrowingItem item && item.axe;
+            if (context == ItemDisplayContext.GUI) {
+                Icons.draw(pose, buffers, axe ? "tomahawk" : "throwing_knife");
+                return;
+            }
             pose.pushPose();
             pose.translate(0.5f, 0.5f, 0.5f);
             if (context == ItemDisplayContext.GUI || context == ItemDisplayContext.FIXED) {
@@ -55,7 +69,7 @@ public final class ThrowRender {
             pose.scale(1, -1, -1);
             if (context == ItemDisplayContext.GUI || context == ItemDisplayContext.FIXED)
                 pose.translate(0, axe ? 0 : 1.7f / 16, axe ? 1.6f / 16 : 0);
-            mesh(pose, buffers, light, axe);
+            mesh(pose, buffers, light, axe, context == ItemDisplayContext.GROUND);
             pose.popPose();
         }
     }
@@ -169,6 +183,8 @@ public final class ThrowRender {
         public void render(ThrownWeapon entity, float yaw, float partial, PoseStack pose, MultiBufferSource buffers,
                            int light) {
             boolean axe = entity.axe();
+            double distance = entityRenderDispatcher.distanceToSqr(entity);
+            if (distance > 48 * 48) return; // такую мелочь издалека всё равно не видно
             pose.pushPose();
             pose.mulPose(Axis.YP.rotationDegrees(Mth.rotLerp(partial, entity.yRotO, entity.getYRot()) - 90));
             pose.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(partial, entity.xRotO, entity.getXRot())));
@@ -186,7 +202,7 @@ public final class ThrowRender {
             }
             pose.mulPose(Axis.YP.rotationDegrees(90));
             pose.scale(1, -1, -1);
-            mesh(pose, buffers, light, axe);
+            mesh(pose, buffers, light, axe, distance > 8 * 8);
             pose.popPose();
             super.render(entity, yaw, partial, pose, buffers, light);
         }

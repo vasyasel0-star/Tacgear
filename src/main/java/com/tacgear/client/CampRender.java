@@ -68,6 +68,10 @@ public final class CampRender {
         public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers,
                                  int light, int overlay) {
             String name = fixed != null ? fixed : stack.getItem() instanceof CampBlockItem item ? item.model() : "tent";
+            if (context == ItemDisplayContext.GUI) {
+                Icons.draw(pose, buffers, name.equals("shovel") ? "sapper_shovel" : name);
+                return;
+            }
             pose.pushPose();
             pose.translate(0.5f, 0.5f, 0.5f);
             pose.scale(1, -1, -1);
