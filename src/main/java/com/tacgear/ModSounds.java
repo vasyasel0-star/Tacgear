@@ -27,6 +27,18 @@ public final class ModSounds {
 
     public static final RegistryObject<SoundEvent> SHOVEL_WINDUP = add("shovel_windup");
 
+    public static final RegistryObject<SoundEvent> AXE_SWING = add("axe_swing");
+    public static final RegistryObject<SoundEvent> KNIFE_SWING = add("knife_swing");
+    public static final RegistryObject<SoundEvent> WEAPON_THROW = add("weapon_throw");
+    public static final RegistryObject<SoundEvent> HIT_FLESH = add("hit_flesh");
+    public static final RegistryObject<SoundEvent> HIT_WOOD = add("hit_wood");
+    public static final RegistryObject<SoundEvent> HIT_HARD = add("hit_hard");
+    public static final RegistryObject<SoundEvent> AXE_CHOP = add("axe_chop");
+    public static final RegistryObject<SoundEvent> AXE_WRENCH = add("axe_wrench");
+    public static final RegistryObject<SoundEvent> AXE_DRAW = add("axe_draw");
+    public static final RegistryObject<SoundEvent> KNIFE_DRAW = add("knife_draw");
+    public static final RegistryObject<SoundEvent> WEAPON_PICKUP = add("weapon_pickup");
+
     private static RegistryObject<SoundEvent> add(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(TacGear.ID, name)));
     }

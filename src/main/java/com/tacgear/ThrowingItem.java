@@ -57,6 +57,6 @@ public class ThrowingItem extends Item {
 
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        consumer.accept(com.tacgear.client.ThrowRender.item(axe));
+        consumer.accept(com.tacgear.client.ThrowRender.item());
     }
 }

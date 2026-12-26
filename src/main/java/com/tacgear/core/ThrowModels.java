@@ -1,178 +1,227 @@
 package com.tacgear.core;
 
 /**
- * Модели томагавка и метательного ножа. Ось Y вниз: остриё в -Y, лезвие смотрит в -Z.
- * Текстура misc/throw.png: слева дерево, справа сверху вниз сталь, заточка, окалина, кожа.
+ * Гладкие модели топора и штык-ножа. Ось Y вниз: остриё в -Y, лезвие смотрит в -Z.
+ * Текстура misc/throw.png: слева дерево, справа сверху вниз сталь, заточка, воронёный металл, полимер.
  */
 public final class ThrowModels {
     private ThrowModels() {}
 
-    /** Участок атласа {u0, v0, u1, v1}. */
     private static final float[] WOOD = {0, 0, 0.5f, 1}, STEEL = {0.5f, 0, 1, 0.375f},
-            EDGE = {0.5f, 0.375f, 1, 0.625f}, FORGE = {0.5f, 0.625f, 1, 0.8125f}, LEATHER = {0.5f, 0.8125f, 1, 1};
+            EDGE = {0.5f, 0.375f, 1, 0.625f}, DARK = {0.5f, 0.625f, 1, 0.8125f}, GRIP = {0.5f, 0.8125f, 1, 1};
 
-    /** Четырёхугольник; uv заданы долями участка, нормаль смотрит от точки in. */
-    private static void quad(Mesh m, float[] region, float[][] p, float[][] uv, float[] in) {
-        float ux = p[2][0] - p[0][0], uy = p[2][1] - p[0][1], uz = p[2][2] - p[0][2];
-        float vx = p[3][0] - p[1][0], vy = p[3][1] - p[1][1], vz = p[3][2] - p[1][2];
-        float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-        float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-        if (len < 1e-6f) return;
-        float out = 0;
-        for (float[] q : p) out += nx * (q[0] - in[0]) + ny * (q[1] - in[1]) + nz * (q[2] - in[2]);
-        if (out < 0) len = -len;
-        for (int i = 0; i < 4; i++)
-            m.raw(p[i][0], p[i][1], p[i][2],
-                    region[0] + (region[2] - region[0]) * (0.02f + 0.96f * uv[i][0]),
-                    region[1] + (region[3] - region[1]) * (0.02f + 0.96f * uv[i][1]),
-                    nx / len, ny / len, nz / len);
+    private interface Surface {
+        /** Точка поверхности при i, j в долях 0..1. */
+        float[] at(float i, float j);
     }
 
-    /** Тело из эллиптических сечений {y, rx, rz, смещение z}; twist рисует витки намотки. */
-    private static void loft(Mesh m, float[] region, float[][] rings, float twist) {
-        int sides = 14;
-        float top = rings[0][0], span = rings[rings.length - 1][0] - top;
-        for (int i = 0; i + 1 < rings.length; i++)
-            for (int j = 0; j < sides; j++) {
-                float[][] p = new float[4][], uv = new float[4][];
-                int[][] c = {{i, j}, {i, j + 1}, {i + 1, j + 1}, {i + 1, j}};
-                for (int k = 0; k < 4; k++) {
-                    float[] r = rings[c[k][0]];
-                    double a = Math.PI * 2 * c[k][1] / sides;
-                    float bump = 1 + twist * (float) Math.sin(a + r[0] * 5.2);
-                    p[k] = new float[]{(float) Math.cos(a) * r[1] * bump, r[0], r[3] + (float) Math.sin(a) * r[2] * bump};
-                    // развёртка отражается на половине круга, чтобы не было шва
-                    uv[k] = new float[]{1 - Math.abs(c[k][1] * 2f / sides - 1), (r[0] - top) / span};
+    private interface Inside {
+        float[] of(float[] point);
+    }
+
+    /** Сетка со сглаженными нормалями; нормаль смотрит от точки inside. */
+    private static void grid(Mesh m, float[] region, int ni, int nj, Surface s, Inside inside) {
+        float[][][] p = new float[ni + 1][nj + 1][];
+        for (int i = 0; i <= ni; i++)
+            for (int j = 0; j <= nj; j++) p[i][j] = s.at((float) i / ni, (float) j / nj);
+        for (int i = 0; i < ni; i++)
+            for (int j = 0; j < nj; j++)
+                for (int[] c : new int[][]{{i, j}, {i, j + 1}, {i + 1, j + 1}, {i + 1, j}}) {
+                    int a = c[0], b = c[1];
+                    float[] at = p[a][b];
+                    float[] u = sub(p[Math.min(ni, a + 1)][b], p[Math.max(0, a - 1)][b]);
+                    float[] v = sub(p[a][Math.min(nj, b + 1)], p[a][Math.max(0, b - 1)]);
+                    float[] n = {u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]};
+                    float[] out = sub(at, inside.of(at));
+                    float len = (float) Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+                    if (len < 1e-6f) { // вырожденная точка (полюс): берём направление наружу
+                        n = out;
+                        len = (float) Math.max(1e-6, Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]));
+                    }
+                    if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) len = -len;
+                    m.raw(at[0], at[1], at[2],
+                            region[0] + (region[2] - region[0]) * (0.01f + 0.98f * b / nj),
+                            region[1] + (region[3] - region[1]) * (0.01f + 0.98f * a / ni),
+                            n[0] / len, n[1] / len, n[2] / len);
                 }
-                quad(m, region, p, uv, new float[]{0, (rings[i][0] + rings[i + 1][0]) / 2,
-                        (rings[i][3] + rings[i + 1][3]) / 2});
-            }
-        for (int e = 0; e < 2; e++) { // торцы
-            float[] r = rings[e * (rings.length - 1)];
-            for (int j = 0; j < sides; j++) {
-                double a = Math.PI * 2 * j / sides, b = Math.PI * 2 * (j + 1) / sides;
-                float[] mid = {0, r[0], r[3]};
-                quad(m, region, new float[][]{mid,
-                                {(float) Math.cos(a) * r[1], r[0], r[3] + (float) Math.sin(a) * r[2]},
-                                {(float) Math.cos(b) * r[1], r[0], r[3] + (float) Math.sin(b) * r[2]}, mid},
-                        new float[][]{{0.5f, 0.5f}, {0, 0}, {0.3f, 0}, {0.5f, 0.5f}},
-                        new float[]{0, r[0] + (e == 0 ? 1 : -1), r[3]});
-            }
+    }
+
+    private static float[] sub(float[] a, float[] b) {
+        return new float[]{a[0] - b[0], a[1] - b[1], a[2] - b[2]};
+    }
+
+    /** Плавная кривая по узлам {y, значение}. */
+    private static float curve(float[][] k, float y) {
+        int i = 0;
+        while (i < k.length - 2 && y > k[i + 1][0]) i++;
+        float[] a = k[Math.max(0, i - 1)], b = k[i], c = k[i + 1], d = k[Math.min(k.length - 1, i + 2)];
+        float span = c[0] - b[0], u = Math.max(0, Math.min(1, (y - b[0]) / span)), u2 = u * u, u3 = u2 * u;
+        float m0 = (c[1] - a[1]) / (c[0] - a[0]) * span, m1 = (d[1] - b[1]) / (d[0] - b[0]) * span;
+        return (2 * u3 - 3 * u2 + 1) * b[1] + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * c[1] + (u3 - u2) * m1;
+    }
+
+    private static float pow(double v, double e) {
+        return (float) (Math.signum(v) * Math.pow(Math.abs(v), e));
+    }
+
+    private interface Profile {
+        /** {полуширина по X, полуширина по Z, центр по Z} на высоте y. */
+        float[] at(float y);
+    }
+
+    /** Тело вдоль Y с сечением-суперэллипсом (2 круглое, 5 почти прямоугольное) и закрытыми торцами. */
+    private static void body(Mesh m, float[] region, float y0, float y1, int rings, float power, Profile f) {
+        Inside axis = q -> new float[]{0, q[1], f.at(q[1])[2]};
+        grid(m, region, rings, 32, (i, j) -> ring(f, y0 + (y1 - y0) * i, j, 1, power), axis);
+        for (float y : new float[]{y0, y1}) {
+            float out = y == y0 ? 1 : -1;
+            grid(m, region, 2, 32, (i, j) -> ring(f, y, j, i, power), q -> new float[]{q[0], q[1] + out, q[2]});
         }
     }
 
-    /**
-     * Клинок из продольных линий: line[k][i] = {y, z, половина толщины}.
-     * Между линиями k и k+1 лежит участок paint[k]; крайняя последняя линия это режущая кромка.
-     */
-    private static void blade(Mesh m, float[][][] line, float[][] paint) {
-        int n = line[0].length;
-        for (int k = 0; k + 1 < line.length; k++)
-            for (int i = 0; i + 1 < n; i++) {
-                float[][] c = {line[k][i], line[k + 1][i], line[k + 1][i + 1], line[k][i + 1]};
-                float u0 = (float) i / (n - 1), u1 = (float) (i + 1) / (n - 1);
-                float[][] uv = {{u0, 0}, {u0, 1}, {u1, 1}, {u1, 0}};
-                for (int side = -1; side <= 1; side += 2) {
-                    float[][] p = new float[4][];
-                    for (int q = 0; q < 4; q++) p[q] = new float[]{side * c[q][2], c[q][0], c[q][1]};
-                    quad(m, paint[k], p, uv, new float[]{0, p[0][1], p[0][2]});
-                }
-            }
-        // закрываем торцы клинка с обоих концов
-        for (int end = 0; end < n; end += n - 1) {
-            float[] in = line[1][end == 0 ? 1 : n - 2];
-            for (int k = 0; k + 1 < line.length; k++) {
-                float[] a = line[k][end], b = line[k + 1][end];
-                quad(m, paint[k], new float[][]{{-a[2], a[0], a[1]}, {a[2], a[0], a[1]}, {b[2], b[0], b[1]},
-                        {-b[2], b[0], b[1]}}, new float[][]{{0, 0}, {0.1f, 0}, {0.1f, 1}, {0, 1}},
-                        new float[]{0, in[0], in[1]});
-            }
-        }
+    private static float[] ring(Profile f, float y, float j, float size, float power) {
+        float[] r = f.at(y);
+        double a = Math.PI * 2 * j;
+        return new float[]{pow(Math.cos(a), 2 / power) * r[0] * size, y, r[2] + pow(Math.sin(a), 2 / power) * r[1] * size};
+    }
+
+    /** Кольцо под ствол: лежит поперёк клинка, в плоскости XZ. */
+    private static void torus(Mesh m, float[] region, float cy, float cz, float big, float small) {
+        grid(m, region, 40, 16, (i, j) -> {
+            double a = Math.PI * 2 * i, b = Math.PI * 2 * j;
+            double r = big + small * Math.cos(b);
+            return new float[]{(float) (r * Math.sin(a)), cy + small * (float) Math.sin(b), cz + (float) (r * Math.cos(a))};
+        }, q -> {
+            double a = Math.atan2(q[0], q[2] - cz);
+            return new float[]{big * (float) Math.sin(a), cy, cz + big * (float) Math.cos(a)};
+        });
+    }
+
+    // ---------- топор ----------
+
+    /** Топорище прямое, только у самого конца чуть отогнуто, чтобы не выскальзывало. */
+    private static float bend(float y) {
+        float s = Math.max(0, y - 6) / 4;
+        return 0.45f * s * s;
     }
 
     public static void tomahawk(Mesh m) {
-        // топорище как из настоящей палки: изгиб, расширение к концу, сучок и неровности
-        float[][] handle = new float[27][];
-        for (int i = 0; i < handle.length; i++) {
-            float y = -9.3f + i * 0.73f;
-            float bend = y < 5.5f ? -0.6f * (float) Math.sin(Math.PI * Math.max(0, y + 6.8f) / 12.3f)
-                    : 0.05f * (y - 5.5f) * (y - 5.5f);
-            float flare = Math.max(0, y - 6.5f) * 0.09f;
-            float knot = 0.2f * (float) Math.exp(-(y - 0.4f) * (y - 0.4f) * 2.5f);
-            float rough = 0.022f * (float) (Math.sin(y * 2.9) + Math.sin(y * 5.3 + 1));
-            handle[i] = new float[]{y, 0.52f + flare * 0.5f + knot * 0.6f + rough,
-                    0.70f + flare + knot + rough, bend + knot * 0.5f};
+        float[][] wide = {{-9.6f, 0.70f}, {-5, 0.64f}, {0, 0.60f}, {4, 0.64f}, {7.5f, 0.74f}, {9.3f, 0.98f}, {10, 0.82f}};
+        body(m, WOOD, -9.6f, 10, 48, 2.2f, y -> new float[]{curve(wide, y) * 0.72f, curve(wide, y), bend(y)});
+        // проушина и плоский обух
+        body(m, DARK, -9.0f, -5.3f, 10, 5, y -> {
+            float end = y < -8.7f || y > -5.6f ? 0.9f : 1;
+            return new float[]{0.86f * end, 1.25f * end, 0};
+        });
+        body(m, DARK, -8.8f, -5.7f, 8, 6, y -> new float[]{0.74f, 0.65f, 1.6f});
+        body(m, STEEL, -8.65f, -5.85f, 4, 6, y -> new float[]{0.64f, 0.12f, 2.28f});
+        // полотно: плавные обводы, щёки сходятся к кромке, снизу борода
+        float[][] top = {{0, -8.75f}, {1.8f, -8.85f}, {3.2f, -9.2f}, {4.2f, -9.6f}};
+        float[][] low = {{0, -5.5f}, {1.3f, -4.9f}, {2.6f, -3.3f}, {4.2f, -1.5f}};
+        for (int side = -1; side <= 1; side += 2) {
+            int sign = side;
+            head(m, DARK, top, low, sign, 0, 0.74f, 10);
+            head(m, EDGE, top, low, sign, 0.74f, 1, 5);
         }
-        loft(m, WOOD, handle, 0);
-        // кожаная обмотка с витками
-        float[][] wrap = new float[22][];
-        for (int i = 0; i < wrap.length; i++) {
-            float y = 3.4f + i * 0.2f, b = y < 5.5f
-                    ? -0.6f * (float) Math.sin(Math.PI * (y + 6.8f) / 12.3f) : 0.05f * (y - 5.5f) * (y - 5.5f);
-            float in = i == 0 || i == wrap.length - 1 ? -0.08f : 0;
-            wrap[i] = new float[]{y, 0.66f + in, 0.84f + in, b};
-        }
-        loft(m, LEATHER, wrap, 0.07f);
-        // проушина и расклиненный конец топорища
-        loft(m, FORGE, new float[][]{{-8.5f, 0.82f, 1.05f, 0}, {-8.1f, 0.95f, 1.22f, 0},
-                {-5.7f, 0.95f, 1.22f, 0}, {-5.2f, 0.74f, 0.98f, 0}}, 0);
-        loft(m, STEEL, new float[][]{{-9.45f, 0.1f, 0.55f, 0}, {-9.25f, 0.12f, 0.6f, 0}}, 0);
-        // лезвие с бородой: окалина у проушины, шлифованная щека, заточенная фаска
-        float[][] top = {{-8.1f, -0.9f}, {-8.5f, -2.4f}, {-9.2f, -3.5f}, {-10.0f, -4.3f}};
-        float[][] low = {{-5.6f, -0.9f}, {-5.2f, -2.3f}, {-4.0f, -3.0f}, {-2.3f, -3.7f}};
-        float[] bulge = {0, -0.15f, -0.7f, -1.15f}, thick = {0.55f, 0.36f, 0.27f, 0.012f};
-        float[][][] line = new float[4][11][];
-        for (int k = 0; k < 4; k++)
-            for (int i = 0; i < 11; i++) {
-                float s = i / 10f;
-                line[k][i] = new float[]{top[k][0] + (low[k][0] - top[k][0]) * s,
-                        top[k][1] + (low[k][1] - top[k][1]) * s + bulge[k] * (float) Math.sin(Math.PI * s), thick[k]};
-            }
-        blade(m, line, new float[][]{FORGE, STEEL, EDGE});
-        // клевец: гранёный шип, чуть загнутый вниз
-        blade(m, new float[][][]{
-                {{-7.9f, 1.0f, 0.03f}, {-7.3f, 2.6f, 0.02f}, {-6.5f, 4.4f, 0.005f}},
-                {{-6.9f, 1.0f, 0.5f}, {-6.75f, 2.6f, 0.28f}, {-6.45f, 4.4f, 0.01f}},
-                {{-5.9f, 1.0f, 0.03f}, {-6.2f, 2.6f, 0.02f}, {-6.4f, 4.4f, 0.005f}}},
-                new float[][]{FORGE, FORGE});
+        // верх и низ полотна, чтобы не было щелей
+        for (float[][] line : new float[][][]{top, low})
+            grid(m, DARK, 2, 20, (i, j) -> {
+                float[] p = bit(top, low, 1, j, line == top ? 0 : 1);
+                p[0] *= 1 - 2 * i;
+                return p;
+            }, q -> new float[]{q[0], -7, q[2]});
+    }
+
+    /** Точка щеки: s от проушины (0) к кромке (1), v сверху (0) вниз (1). */
+    private static float[] bit(float[][] top, float[][] low, int side, float s, float v) {
+        float reach = 1.0f + 3.9f * s + 0.55f * s * (float) Math.sin(Math.PI * v);
+        float along = Math.min(4.2f, 4.2f * s);
+        float y0 = curve(top, along), y1 = curve(low, along);
+        float t = s < 0.74f ? 0.62f - 0.42f * (float) Math.sin(s / 0.74f * Math.PI / 2) : 0.2f * (1 - s) / 0.26f + 0.008f;
+        return new float[]{side * t, y0 + (y1 - y0) * v, -reach};
+    }
+
+    private static void head(Mesh m, float[] region, float[][] top, float[][] low, int side, float from, float to, int steps) {
+        grid(m, region, 16, steps, (v, s) -> bit(top, low, side, from + (to - from) * s, v),
+                q -> new float[]{0, q[1], q[2]});
+    }
+
+    // ---------- штык-нож ----------
+
+    private static final float[][] SPINE = {{-10, -0.15f}, {-9.2f, 0.12f}, {-8.2f, 0.34f}, {-7.0f, 0.72f}, {-5, 0.80f},
+            {0.6f, 0.80f}};
+    private static final float[][] CUT = {{-10, -0.15f}, {-9.2f, -0.68f}, {-8, -1.04f}, {-6.3f, -1.14f}, {-3, -1.0f},
+            {0.6f, -0.86f}};
+
+    /** Три полосы клинка: плоскость, фаска и заточка. d: 0 обух, 1 кромка. */
+    private static float[] steel(int side, float y, float d) {
+        float spine = curve(SPINE, y), edge = curve(CUT, y);
+        float thick = d <= 0.55f ? 0.2f : 0.2f - (d - 0.55f) / 0.45f * 0.19f;
+        float tip = Math.min(1, (y + 10) / 1.4f); // к острию клинок сходится
+        return new float[]{side * (thick * tip + 0.006f), y, spine + (edge - spine) * d};
     }
 
     public static void knife(Mesh m) {
-        // клинок: обух со скосом, долы, спуски и бритвенная кромка
-        float[] y = {0.6f, -1, -2.5f, -4, -5.2f, -6.3f, -7.4f, -8.6f};
-        float[] spine = {0.72f, 0.74f, 0.76f, 0.78f, 0.76f, 0.46f, 0.16f, -0.28f};
-        float[] edge = {-0.80f, -0.95f, -1.02f, -1.08f, -1.08f, -0.96f, -0.72f, -0.30f};
-        float[][][] line = new float[3][y.length][];
-        for (int i = 0; i < y.length; i++) {
-            float t = i == y.length - 1 ? 0.03f : 0.2f;
-            line[0][i] = new float[]{y[i], spine[i], t * 0.8f};
-            line[1][i] = new float[]{y[i], spine[i] + (edge[i] - spine[i]) * 0.55f, t};
-            line[2][i] = new float[]{y[i], edge[i], 0.008f};
+        float[][] strips = {{0, 0.55f}, {0.55f, 0.82f}, {0.82f, 1}};
+        float[][] paint = {STEEL, DARK, EDGE};
+        for (int side = -1; side <= 1; side += 2) {
+            int s = side;
+            for (int k = 0; k < 3; k++) {
+                float from = strips[k][0], to = strips[k][1];
+                grid(m, k == 1 ? STEEL : paint[k], 40, 2, (i, j) -> steel(s, -10 + 10.6f * i, from + (to - from) * j),
+                        q -> new float[]{0, q[1], q[2]});
+            }
+            // дол: узкая тёмная канавка с закруглёнными концами
+            grid(m, DARK, 24, 4, (i, j) -> {
+                float y = -6 + 5.6f * i, half = 0.17f * pow(Math.sin(Math.PI * (0.02 + 0.96 * i)), 0.35);
+                return new float[]{s * 0.212f, y, 0.28f - half + 2 * half * j};
+            }, q -> new float[]{0, q[1], q[2]});
+            // овальное отверстие под кусачки
+            grid(m, GRIP, 2, 24, (i, j) -> {
+                double a = Math.PI * 2 * j;
+                return new float[]{s * 0.214f, -7.15f + (float) (Math.cos(a) * 0.5 * i), -0.12f + (float) (Math.sin(a) * 0.2 * i)};
+            }, q -> new float[]{0, q[1], q[2]});
         }
-        blade(m, line, new float[][]{STEEL, EDGE});
-        for (int side = -1; side <= 1; side += 2) // дол
-            quad(m, FORGE, new float[][]{{side * 0.215f, 0.1f, 0.42f}, {side * 0.215f, 0.1f, 0.14f},
-                            {side * 0.215f, -4.6f, 0.26f}, {side * 0.215f, -4.3f, 0.46f}},
-                    new float[][]{{0, 0}, {0, 0.3f}, {1, 0.3f}, {1, 0}}, new float[]{0, -2, 0.3f});
-        // гарда, деревянная рукоять с выемками под пальцы, навершие и заклёпки
-        loft(m, FORGE, new float[][]{{0.45f, 0.38f, 1.25f, -0.1f}, {0.65f, 0.48f, 1.4f, -0.1f},
-                {1.15f, 0.42f, 1.2f, -0.1f}}, 0);
-        loft(m, WOOD, new float[][]{{1.15f, 0.48f, 0.78f, 0}, {1.8f, 0.54f, 0.70f, 0.04f}, {2.7f, 0.58f, 0.86f, 0},
-                {3.5f, 0.57f, 0.76f, 0.05f}, {4.4f, 0.60f, 0.90f, 0}, {5.3f, 0.55f, 0.80f, 0},
-                {5.9f, 0.58f, 0.92f, -0.04f}}, 0);
-        loft(m, STEEL, new float[][]{{5.9f, 0.6f, 0.95f, -0.04f}, {6.5f, 0.6f, 0.92f, -0.04f},
-                {6.85f, 0.35f, 0.55f, -0.04f}}, 0);
-        for (int i = 0; i < 3; i++) {
-            float at = 1.9f + i * 1.6f;
-            for (int side = -1; side <= 1; side += 2)
-                for (int j = 0; j < 10; j++) { // круглая шляпка заклёпки
-                    double f = Math.PI * 2 * j / 10, g = Math.PI * 2 * (j + 1) / 10;
-                    float[] mid = {side * 0.66f, at, 0};
-                    quad(m, STEEL, new float[][]{mid,
-                                    {side * 0.6f, at + 0.21f * (float) Math.sin(f), 0.21f * (float) Math.cos(f)},
-                                    {side * 0.6f, at + 0.21f * (float) Math.sin(g), 0.21f * (float) Math.cos(g)}, mid},
-                            new float[][]{{0.4f, 0.4f}, {0.3f, 0.3f}, {0.5f, 0.3f}, {0.4f, 0.4f}}, new float[]{0, at, 0});
-                }
+        grid(m, DARK, 40, 1, (i, j) -> { // спинка обуха
+            float[] p = steel(1, -10 + 10.6f * i, 0);
+            p[0] *= 1 - 2 * j;
+            return p;
+        }, q -> new float[]{0, q[1], q[2] - 1});
+        for (int i = 0; i < 9; i++) { // пила на обухе
+            float at = -0.8f - i * 0.42f;
+            for (int side = -1; side <= 1; side += 2) {
+                int s = side;
+                grid(m, STEEL, 1, 1, (a, b) -> new float[]{s * 0.19f * (1 - 0.8f * b), at - 0.38f * a * (1 - b) - 0.3f * b,
+                        0.79f + 0.36f * b}, q -> new float[]{0, q[1], q[2]});
+            }
         }
+        // гарда и круглое кольцо под ствол
+        body(m, DARK, 0.45f, 1.15f, 6, 4, y -> {
+            float end = y < 0.6f || y > 1.0f ? 0.88f : 1;
+            return new float[]{0.52f * end, 1.38f * end, -0.15f};
+        });
+        torus(m, DARK, 0.8f, 1.66f, 0.46f, 0.17f);
+        // рукоять с мягкими кольцевыми канавками
+        body(m, GRIP, 1.15f, 5.3f, 64, 2.3f, y -> {
+            float u = (y - 1.15f) / 4.15f, belly = (float) Math.sin(Math.PI * u) * 0.11f;
+            float groove = u > 0.06f && u < 0.94f ? (float) Math.pow(Math.max(0, Math.sin(y * 8.4)), 4) * 0.09f : 0;
+            return new float[]{0.50f + belly - groove, 0.72f + belly - groove, 0};
+        });
+        // навершие с защёлками
+        body(m, DARK, 5.3f, 6.5f, 10, 4, y -> {
+            float end = y > 6.2f ? 1 - (y - 6.2f) : 1;
+            return new float[]{0.66f * end, 0.94f * end, 0};
+        });
+        body(m, STEEL, 5.65f, 6.0f, 2, 4, y -> new float[]{0.72f, 0.26f, 0});
+        body(m, DARK, 5.3f, 6.3f, 4, 3, y -> new float[]{0.26f, 0.2f, 1.04f});
+    }
+
+    /** Высота хвата на рукояти и смещение её оси по Z. */
+    public static float gripY(boolean axe) {
+        return axe ? 8.3f : 5.3f;
+    }
+
+    public static float gripZ(boolean axe) {
+        return axe ? bend(8.3f) : 0;
     }
 }

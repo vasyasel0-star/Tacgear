@@ -124,7 +124,7 @@ public class ThrownWeapon extends AbstractArrow {
             setDeltaMovement(motion.scale(-0.1)); // отскочил от щита или неуязвимой цели
             return;
         }
-        playSound(SoundEvents.TRIDENT_HIT, 1, axe() ? 0.8f : 1.3f);
+        playSound(ModSounds.HIT_FLESH.get(), 1, axe() ? 0.85f : 1.15f);
         if (head && owner instanceof Player player)
             level().playSound(null, player.blockPosition(), SoundEvents.ARROW_HIT_PLAYER, SoundSource.PLAYERS, 0.7f, 0.7f);
         if (!(target instanceof LivingEntity living) || !living.isAlive()) {
@@ -149,7 +149,7 @@ public class ThrownWeapon extends AbstractArrow {
         boolean stuck = entityData.get(STUCK) >= 0;
         if (stuck ? !player.isCrouching() || tickCount < 20 : !(inGround || isNoPhysics()) || shakeTime > 0) return;
         if (tryPickup(player)) {
-            level().playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 0.7f, 1.4f);
+            level().playSound(null, player.blockPosition(), ModSounds.WEAPON_PICKUP.get(), SoundSource.PLAYERS, 0.8f, 1);
             player.take(this, 1);
             discard();
         }
@@ -186,7 +186,7 @@ public class ThrownWeapon extends AbstractArrow {
 
     @Override
     protected SoundEvent getDefaultHitGroundSoundEvent() {
-        return SoundEvents.TRIDENT_HIT_GROUND;
+        return ModSounds.HIT_WOOD.get();
     }
 
     @Override

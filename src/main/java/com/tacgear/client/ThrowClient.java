@@ -1,5 +1,6 @@
 package com.tacgear.client;
 
+import com.tacgear.ModSounds;
 import com.tacgear.Network;
 import com.tacgear.TacGear;
 import com.tacgear.ThrowingItem;
@@ -9,8 +10,17 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -42,7 +52,11 @@ public final class ThrowClient {
         float aim, lastAim;
         /** Тики броска или -1. */
         int toss = -1;
-        int strike = -1000, variant = 1, held;
+        int strike = -1000, variant, held;
+        /** Что задел текущий удар: 0 воздух, 1 тело, 2 дерево, 3 твёрдое. */
+        int hit;
+        ThrowingItem item;
+        Vec3 point;
     }
 
     private static final Map<Player, State> STATES = new WeakHashMap<>();
@@ -97,11 +111,18 @@ public final class ThrowClient {
         State s = state(p);
         boolean has = p.getMainHandItem().getItem() instanceof ThrowingItem;
         if (p.getMainHandItem().getItem() instanceof ThrowingItem item) {
+            if (s.item != item) { // взяли в руку или сменили нож на топор
+                s.held = 0;
+                s.strike = -1000;
+                s.item = item;
+            }
             s.axe = item.axe;
             s.held++;
+            if (s.held == 2 && s.toss < 0) sound(mc, p, (s.axe ? ModSounds.AXE_DRAW : ModSounds.KNIFE_DRAW).get(), 0.8f);
         } else {
             s.held = 0;
             s.strike = -1000;
+            if (s.toss < 0) s.item = null;
         }
         s.lastAim = s.aim;
         s.aim = Math.max(0, Math.min(1, s.aim + (s.aiming || s.toss >= 0 ? 0.25f : -0.25f)));
@@ -117,31 +138,94 @@ public final class ThrowClient {
                     }
                     Network.throwAction(2);
                 }
-                s.held = 0;
-                mc.level.playLocalSound(p.getX(), p.getY() + 1, p.getZ(), SoundEvents.TRIDENT_THROW,
-                        SoundSource.PLAYERS, 0.6f, s.axe ? 1.0f : 1.5f, false);
+                s.held = (int) ThrowAnim.DRAW_TICKS;
+                sound(mc, p, ModSounds.WEAPON_THROW.get(), 1);
             }
             if (s.toss >= ThrowAnim.THROW_TICKS) {
                 s.toss = -1;
                 s.aim = s.lastAim = 0;
+                s.held = 0; // достаём следующее
             }
             return;
         }
         if (!has) return;
-        // ближний бой: два удара чередуются; пока рубим блок, топор работает сверху вниз
         boolean chopping = p == mc.player && mc.gameMode != null && mc.gameMode.isDestroying();
-        float length = s.axe ? ThrowAnim.AXE_TICKS : ThrowAnim.KNIFE_TICKS;
-        if ((p.swinging && p.swingTime <= 0 || chopping) && p.tickCount - s.strike >= length) {
-            s.variant = chopping ? 1 : p.tickCount - s.strike > 30 ? 0 : s.variant ^ 1;
-            s.strike = p.tickCount;
-            mc.level.playLocalSound(p.getX(), p.getY() + 1, p.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP,
-                    SoundSource.PLAYERS, 0.35f, s.axe ? 0.8f : 1.6f, false);
-        }
+        float length = ThrowAnim.length(s.axe, s.variant);
+        if ((p.swinging && p.swingTime <= 0 || chopping) && p.tickCount - s.strike >= length - 1) start(mc, p, s, chopping);
+        int age = p.tickCount - s.strike;
+        length = ThrowAnim.length(s.axe, s.variant);
+        if (age == Math.round(length * 0.28f))
+            sound(mc, p, (s.axe ? ModSounds.AXE_SWING : ModSounds.KNIFE_SWING).get(), s.variant == 2 && s.axe ? 1 : 0.8f);
+        if (age == impactTick(s)) impact(mc, p, s);
+        // топор выдёргиваем из дерева с хрустом
+        if (s.variant == ThrowAnim.WOOD && s.hit == 2 && age == Math.round(length * 0.68f))
+            sound(mc, p, ModSounds.AXE_WRENCH.get(), 0.7f);
     }
 
+    /** Новый удар: выбираем анимацию и запоминаем, во что целимся. */
+    private static void start(Minecraft mc, Player p, State s, boolean chopping) {
+        int gap = p.tickCount - s.strike;
+        s.strike = p.tickCount;
+        s.hit = 0;
+        s.point = null;
+        if (p == mc.player && mc.hitResult instanceof EntityHitResult e && e.getEntity() instanceof LivingEntity target) {
+            s.hit = 1;
+            s.point = target.position().add(0, target.getBbHeight() * 0.65, 0);
+        }
+        BlockState block = target(mc, p);
+        if (chopping && s.axe && block != null && block.is(BlockTags.MINEABLE_WITH_AXE)) s.variant = ThrowAnim.WOOD;
+        else if (chopping && s.axe) s.variant = 2;
+        else if (!s.axe) s.variant = gap < 28 && s.variant == 0 ? 1 : 0; // укол, потом обратный взмах
+        else s.variant = gap < 28 && s.variant < 2 ? s.variant + 1 : 0;
+    }
+
+    private static BlockState target(Minecraft mc, Player p) {
+        if (p != mc.player || !(mc.hitResult instanceof BlockHitResult b) || b.getType() != HitResult.Type.BLOCK)
+            return null;
+        return mc.level.getBlockState(b.getBlockPos());
+    }
+
+    private static int impactTick(State s) {
+        return (int) Math.ceil(ThrowAnim.length(s.axe, s.variant) * ThrowAnim.IMPACT);
+    }
+
+    /** Момент попадания: звук и частицы. Отдачу камеры считает {@link #camera}. */
+    private static void impact(Minecraft mc, Player p, State s) {
+        BlockState block = target(mc, p);
+        if (s.hit == 1) {
+            sound(mc, p, ModSounds.HIT_FLESH.get(), 1);
+            for (int i = 0; i < 10; i++)
+                mc.level.addParticle(ParticleTypes.CRIT, s.point.x, s.point.y, s.point.z,
+                        (p.getRandom().nextFloat() - 0.5) * 0.8, p.getRandom().nextFloat() * 0.4,
+                        (p.getRandom().nextFloat() - 0.5) * 0.8);
+            return;
+        }
+        if (block == null || block.isAir()) return;
+        BlockHitResult b = (BlockHitResult) mc.hitResult;
+        boolean wood = block.is(BlockTags.MINEABLE_WITH_AXE);
+        s.hit = wood ? 2 : 3;
+        sound(mc, p, (!wood ? ModSounds.HIT_HARD : s.axe ? ModSounds.AXE_CHOP : ModSounds.HIT_WOOD).get(), 1);
+        Vec3 at = b.getLocation();
+        int count = wood && s.axe ? 28 : 8;
+        for (int i = 0; i < count; i++) // щепки летят от грани в сторону игрока
+            mc.level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, block), at.x, at.y, at.z,
+                    b.getDirection().getStepX() * 3 + (p.getRandom().nextFloat() - 0.5) * 4,
+                    b.getDirection().getStepY() * 3 + p.getRandom().nextFloat() * 3,
+                    b.getDirection().getStepZ() * 3 + (p.getRandom().nextFloat() - 0.5) * 4);
+    }
+
+    private static void sound(Minecraft mc, Player p, SoundEvent sound, float volume) {
+        float pitch = 0.95f + p.getRandom().nextFloat() * 0.1f;
+        mc.level.playLocalSound(p.getX(), p.getY() + 1, p.getZ(), sound, SoundSource.PLAYERS, volume, pitch, false);
+    }
+
+    /** Доля удара 0..1 или -1. При попадании клинок на 1.5 тика «вязнет» в цели. */
     private static float strike(Player p, State s, float partial) {
-        float t = (p.tickCount - s.strike + partial) / (s.axe ? ThrowAnim.AXE_TICKS : ThrowAnim.KNIFE_TICKS);
-        return t >= 0 && t < 1 ? t : -1;
+        float age = p.tickCount - s.strike + partial, length = ThrowAnim.length(s.axe, s.variant);
+        if (age < 0 || age >= length) return -1;
+        float at = length * ThrowAnim.IMPACT, stop = 1.5f;
+        if (s.hit != 0 && age > at) age = age < at + stop ? at : at + (age - at - stop) * (length - at) / (length - at - stop);
+        return age / length;
     }
 
     @SubscribeEvent
@@ -156,19 +240,84 @@ public final class ThrowClient {
         event.setCanceled(true);
         float partial = event.getPartialTick();
         float t = strike(p, s, partial);
+        float draw = (s.held + partial) / ThrowAnim.DRAW_TICKS;
+        float aim = s.lastAim + (s.aim - s.lastAim) * partial;
         float[] v;
         boolean weapon = has;
+        float trail = -1;
         if (s.toss >= 0) {
             v = ThrowAnim.toss(s.axe, s.toss + partial);
             weapon = has && s.toss < ThrowAnim.RELEASE;
+        } else if (aim > 0) {
+            v = ThrowAnim.aim(s.axe, aim);
+        } else if (t >= 0) {
+            v = ThrowAnim.strike(s.axe, s.variant, t);
+            if (s.axe && t > 0.32f && t < 0.66f && !(s.hit != 0 && t > ThrowAnim.IMPACT + 0.04f)) trail = t;
+        } else if (draw < 1) {
+            v = ThrowAnim.draw(s.axe, draw);
         } else {
-            float aim = s.lastAim + (s.aim - s.lastAim) * partial;
-            v = aim > 0 ? ThrowAnim.aim(s.axe, aim) : t >= 0 ? ThrowAnim.strike(s.axe, s.variant, t) : ThrowAnim.rest(s.axe);
+            v = ThrowAnim.rest(s.axe);
+            // покачивание в руке от дыхания
+            float time = p.tickCount + partial;
+            v[0] += 0.004f * (float) Math.sin(time * 0.045f);
+            v[1] += 0.008f * (float) Math.sin(time * 0.09f);
         }
-        float down = s.toss >= 0 ? 0 : (1 - GearAnim.smooth((s.held + partial) / 6)) * 0.6f;
-        v[1] -= down;
-        ThrowRender.hand(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), p,
-                p.getMainArm() == HumanoidArm.RIGHT ? 1 : -1, v, s.axe, weapon);
+        int right = p.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+        ThrowRender.hand(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), p, right, v,
+                s.axe, weapon);
+        if (trail >= 0 && weapon)
+            ThrowRender.trail(event.getPoseStack(), event.getMultiBufferSource(), right, s.axe, s.variant, trail);
+    }
+
+    /** Эффекты камеры: {наклон, поворот, крен, угол обзора}. */
+    private static float[] effects(float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        Player p = mc.player;
+        State s = p == null ? null : STATES.get(p);
+        if (s == null || !mc.options.getCameraType().isFirstPerson()) return null;
+        float[] r = new float[4];
+        if (s.toss >= 0) {
+            r = ThrowAnim.tossCamera(s.toss + partial);
+        } else if (p.getMainHandItem().getItem() instanceof ThrowingItem) {
+            float t = strike(p, s, partial);
+            if (t >= 0) r = ThrowAnim.camera(s.axe, s.variant, t);
+            float draw = (s.held + partial) / ThrowAnim.DRAW_TICKS;
+            if (draw < 1) {
+                float wave = (float) Math.sin(Math.PI * draw);
+                r[0] += 1.6f * wave;
+                r[2] -= (s.axe ? 2.2f : 1.4f) * wave;
+            }
+            // отдача от попадания: быстрая затухающая тряска
+            float since = p.tickCount - s.strike + partial - ThrowAnim.length(s.axe, s.variant) * ThrowAnim.IMPACT;
+            if (s.hit != 0 && since > 0 && since < 7) {
+                float power = (s.axe ? s.hit == 1 ? 2.4f : 2.8f : 0.7f) * (float) Math.exp(-since * 0.6f);
+                r[0] += power * (float) Math.cos(since * 2.6f);
+                r[1] += power * 0.45f * (float) Math.sin(since * 3.4f);
+                r[2] += power * 0.8f * (float) Math.sin(since * 2.9f);
+                r[3] -= power * 1.2f;
+            }
+        }
+        float aim = s.lastAim + (s.aim - s.lastAim) * partial;
+        if (s.toss < 0) r[2] += 1.5f * GearAnim.smooth(aim);
+        return r;
+    }
+
+    @SubscribeEvent
+    public static void camera(ViewportEvent.ComputeCameraAngles event) {
+        float[] k = effects((float) event.getPartialTick());
+        if (k == null) return;
+        float side = Minecraft.getInstance().player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+        float power = Minecraft.getInstance().options.screenEffectScale().get().floatValue();
+        event.setPitch(event.getPitch() + k[0] * power);
+        event.setYaw(event.getYaw() + k[1] * side * power);
+        event.setRoll(event.getRoll() + k[2] * side * power);
+    }
+
+    @SubscribeEvent
+    public static void punch(ViewportEvent.ComputeFov event) {
+        if (!event.usedConfiguredFov()) return; // руку не растягиваем
+        float[] k = effects((float) event.getPartialTick());
+        if (k != null) event.setFOV(event.getFOV() + k[3] * Minecraft.getInstance().options.fovEffectScale().get());
     }
 
     /** Поза третьего лица. */
@@ -229,12 +378,9 @@ public final class ThrowClient {
     public static void crosshair(RenderGuiOverlayEvent.Pre event) {
         if (!aiming() || !event.getOverlay().id().equals(VanillaGuiOverlay.CROSSHAIR.id())) return;
         event.setCanceled(true);
-        Minecraft mc = Minecraft.getInstance();
         GuiGraphics g = event.getGuiGraphics();
         int x = event.getWindow().getGuiScaledWidth() / 2, y = event.getWindow().getGuiScaledHeight() / 2;
         g.fill(x - 2, y - 2, x + 2, y + 2, 0x90000000);
         g.fill(x - 1, y - 1, x + 1, y + 1, 0xFFFFFFFF);
-        if (mc.player.getMainHandItem().getItem() instanceof ThrowingItem)
-            g.drawString(mc.font, "x" + mc.player.getMainHandItem().getCount(), x + 9, y + 6, 0xFFFFFFFF);
     }
 }
