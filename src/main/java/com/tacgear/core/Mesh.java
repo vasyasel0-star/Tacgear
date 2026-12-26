@@ -12,6 +12,11 @@ public final class Mesh {
 
     private static float pow(float v, float e) { return (float) (Math.signum(v) * Math.pow(Math.abs(v), e)); }
 
+    /** Вершина с готовой развёрткой, для моделей со своей текстурой. */
+    public void raw(float x, float y, float z, float u, float v, float nx, float ny, float nz) {
+        sink.vertex(x, y, z, u, v, nx, ny, nz, false);
+    }
+
     private final float[][] quad = new float[4][];
     private int count;
     /** Доля от полной детализации. */

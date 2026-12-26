@@ -64,6 +64,7 @@ public final class ClientEvents {
         }
         ShovelMotion.wrist = 0;
         if (model instanceof HumanoidModel<?> humanoid) ShovelMotion.pose(entity, humanoid, event.getPartialTick());
+        if (model instanceof HumanoidModel<?> humanoid) ThrowClient.pose(entity, humanoid, event.getPartialTick());
         if (model instanceof HumanoidModel<?> humanoid && WristDevice.raised(entity)) {
             humanoid.leftArmPose = ArmPoses.WRIST;
         }

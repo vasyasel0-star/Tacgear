@@ -1,0 +1,214 @@
+package com.tacgear;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+
+/** Летящий томагавк или нож: втыкается в блоки и тела, подбирается обратно. */
+public class ThrownWeapon extends AbstractArrow {
+    private static final EntityDataAccessor<ItemStack> ITEM =
+            SynchedEntityData.defineId(ThrownWeapon.class, EntityDataSerializers.ITEM_STACK);
+    /** Номер существа, в котором торчит оружие, или -1. */
+    private static final EntityDataAccessor<Integer> STUCK =
+            SynchedEntityData.defineId(ThrownWeapon.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Vector3f> OFFSET =
+            SynchedEntityData.defineId(ThrownWeapon.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Float> YAW =
+            SynchedEntityData.defineId(ThrownWeapon.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> PITCH =
+            SynchedEntityData.defineId(ThrownWeapon.class, EntityDataSerializers.FLOAT);
+    /** Сколько лежит, пока не исчезнет: 10 минут. */
+    private static final int LIFETIME = 12000;
+
+    /** Уже в кого-то попал: повторно урон не наносит. */
+    private boolean spent;
+    private int slot = -1, age;
+
+    public ThrownWeapon(EntityType<? extends ThrownWeapon> type, Level level) {
+        super(type, level);
+    }
+
+    public ThrownWeapon(Level level, LivingEntity owner, ItemStack stack, int slot) {
+        super(TacGear.THROWN.get(), owner, level);
+        entityData.set(ITEM, stack.copyWithCount(1));
+        this.slot = slot;
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(ITEM, ItemStack.EMPTY);
+        entityData.define(STUCK, -1);
+        entityData.define(OFFSET, new Vector3f());
+        entityData.define(YAW, 0f);
+        entityData.define(PITCH, 0f);
+    }
+
+    public boolean axe() {
+        return entityData.get(ITEM).getItem() instanceof ThrowingItem item && item.axe;
+    }
+
+    /** Торчит в блоке или в теле, то есть уже не крутится. */
+    public boolean landed() {
+        return inGround || entityData.get(STUCK) >= 0;
+    }
+
+    @Override
+    public void tick() {
+        int id = entityData.get(STUCK);
+        if (id >= 0) {
+            follow(id);
+            return;
+        }
+        super.tick();
+        // топор тяжелее и падает круче стрелы
+        if (!inGround && axe()) setDeltaMovement(getDeltaMovement().add(0, -0.015, 0));
+    }
+
+    /** Двигается вместе с телом, в котором торчит. Цель умерла или пропала: падает на землю. */
+    private void follow(int id) {
+        baseTick();
+        Entity target = level().getEntity(id);
+        if (target == null || !target.isAlive()) {
+            if (!level().isClientSide) {
+                entityData.set(STUCK, -1);
+                setDeltaMovement(0, 0.1, 0);
+            }
+            return;
+        }
+        float body = target instanceof LivingEntity living ? living.yBodyRot : target.getYRot();
+        Vec3 at = target.position().add(new Vec3(entityData.get(OFFSET)).yRot((float) Math.toRadians(-body)));
+        setPos(at.x, at.y, at.z);
+        yRotO = getYRot();
+        xRotO = getXRot();
+        setYRot(entityData.get(YAW) - body);
+        setXRot(entityData.get(PITCH));
+    }
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
+        if (entityData.get(STUCK) < 0) super.lerpTo(x, y, z, yRot, xRot, steps, teleport);
+    }
+
+    @Override
+    protected boolean canHitEntity(Entity entity) {
+        return !spent && super.canHitEntity(entity);
+    }
+
+    @Override
+    protected void onHitEntity(EntityHitResult result) {
+        if (level().isClientSide) return;
+        Entity target = result.getEntity();
+        Vec3 from = position(), motion = getDeltaMovement();
+        Vec3 point = target.getBoundingBox().inflate(0.3).clip(from, from.add(motion)).orElse(from);
+        boolean head = target instanceof LivingEntity && target.getBbHeight() > 1 && point.y >= target.getEyeY() - 0.25;
+        float damage = entityData.get(ITEM).getItem() instanceof ThrowingItem item ? item.throwDamage() : 0;
+        Entity owner = getOwner();
+        spent = true;
+        if (!target.hurt(damageSources().trident(this, owner == null ? this : owner), head ? damage * 3 : damage)) {
+            setDeltaMovement(motion.scale(-0.1)); // отскочил от щита или неуязвимой цели
+            return;
+        }
+        playSound(SoundEvents.TRIDENT_HIT, 1, axe() ? 0.8f : 1.3f);
+        if (head && owner instanceof Player player)
+            level().playSound(null, player.blockPosition(), SoundEvents.ARROW_HIT_PLAYER, SoundSource.PLAYERS, 0.7f, 0.7f);
+        if (!(target instanceof LivingEntity living) || !living.isAlive()) {
+            setDeltaMovement(motion.scale(0.08));
+            return;
+        }
+        // остаётся торчать: точку попадания запоминаем относительно корпуса цели
+        Vec3 offset = point.add(motion.normalize().scale(0.15)).subtract(target.position())
+                .yRot((float) Math.toRadians(living.yBodyRot));
+        entityData.set(OFFSET, offset.toVector3f());
+        entityData.set(YAW, getYRot() + living.yBodyRot);
+        entityData.set(PITCH, getXRot());
+        entityData.set(STUCK, target.getId());
+        setDeltaMovement(Vec3.ZERO);
+        shakeTime = 7;
+    }
+
+    /** Подбирается проходом рядом. Из живой цели выдёргивается только вприсядку вплотную. */
+    @Override
+    public void playerTouch(Player player) {
+        if (level().isClientSide) return;
+        boolean stuck = entityData.get(STUCK) >= 0;
+        if (stuck ? !player.isCrouching() || tickCount < 20 : !(inGround || isNoPhysics()) || shakeTime > 0) return;
+        if (tryPickup(player)) {
+            level().playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 0.7f, 1.4f);
+            player.take(this, 1);
+            discard();
+        }
+    }
+
+    /** Застрявшее высоко можно достать правой кнопкой. */
+    @Override
+    public boolean isPickable() {
+        return !isRemoved() && inGround;
+    }
+
+    @Override
+    public InteractionResult interact(Player player, net.minecraft.world.InteractionHand hand) {
+        if (!inGround) return InteractionResult.PASS;
+        playerTouch(player);
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** Возвращается в тот же слот хотбара, из которого брошен, если тот свободен. */
+    @Override
+    protected boolean tryPickup(Player player) {
+        if (pickup == Pickup.ALLOWED && slot >= 0 && slot < 9 && player == getOwner()
+                && player.getInventory().getItem(slot).isEmpty()) {
+            player.getInventory().setItem(slot, getPickupItem());
+            return true;
+        }
+        return super.tryPickup(player);
+    }
+
+    @Override
+    protected ItemStack getPickupItem() {
+        return entityData.get(ITEM).copy();
+    }
+
+    @Override
+    protected SoundEvent getDefaultHitGroundSoundEvent() {
+        return SoundEvents.TRIDENT_HIT_GROUND;
+    }
+
+    @Override
+    protected void tickDespawn() {
+        if (++age >= LIFETIME) discard();
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.put("Weapon", entityData.get(ITEM).save(new CompoundTag()));
+        tag.putBoolean("Spent", spent);
+        tag.putInt("Slot", slot);
+        tag.putInt("Age", age);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        entityData.set(ITEM, ItemStack.of(tag.getCompound("Weapon")));
+        spent = tag.getBoolean("Spent");
+        slot = tag.getInt("Slot");
+        age = tag.getInt("Age");
+    }
+}

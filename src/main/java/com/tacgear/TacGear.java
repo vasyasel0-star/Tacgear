@@ -5,6 +5,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import com.tacgear.core.ArmorSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -57,6 +59,13 @@ public class TacGear {
     public static final RegistryObject<BlockEntityType<TentBlockEntity>> TENT_ENTITY = BLOCK_ENTITIES.register("tent",
             () -> BlockEntityType.Builder.of(TentBlockEntity::new, TENT_BLOCK.get()).build(null));
 
+    private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ID);
+    public static final RegistryObject<Item> TOMAHAWK = ITEMS.register("tomahawk", () -> new ThrowingItem(true));
+    public static final RegistryObject<Item> THROWING_KNIFE = ITEMS.register("throwing_knife", () -> new ThrowingItem(false));
+    public static final RegistryObject<EntityType<ThrownWeapon>> THROWN = ENTITIES.register("thrown_weapon",
+            () -> EntityType.Builder.<ThrownWeapon>of(ThrownWeapon::new, MobCategory.MISC).sized(0.35f, 0.35f)
+                    .clientTrackingRange(6).updateInterval(20).build("thrown_weapon"));
+
     static List<RegistryObject<Item>> armor() { return ALL; }
 
     static {
@@ -72,6 +81,8 @@ public class TacGear {
                     out.accept(BINOCULARS.get());
                     out.accept(LIGHTER.get());
                     out.accept(SHOVEL.get());
+                    out.accept(TOMAHAWK.get());
+                    out.accept(THROWING_KNIFE.get());
                     out.accept(RADIO.get());
                     out.accept(KAZANOK.get());
                     out.accept(TENT.get());
@@ -83,6 +94,7 @@ public class TacGear {
     public TacGear() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         BLOCKS.register(bus);
+        ENTITIES.register(bus);
         BLOCK_ENTITIES.register(bus);
         ITEMS.register(bus);
         TABS.register(bus);

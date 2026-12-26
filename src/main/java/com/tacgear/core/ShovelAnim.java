@@ -5,7 +5,9 @@ public final class ShovelAnim {
     private ShovelAnim() {}
 
     public static final int THRUST_TICKS = 9;
-    public static final int BACKHAND_TICKS = 8;
+    /** Горизонтальный удар идёт на 75% прежней скорости (было 8 тиков). */
+    public static final float BACKHAND_SPEED = 0.75f;
+    public static final float BACKHAND_TICKS = 8 / BACKHAND_SPEED;
     public static final int DIG_TICKS = 20;
 
     // ---------- от первого лица: {кисть x y z, направление к лотку x y z, поворот лотка} ----------
@@ -49,8 +51,8 @@ public final class ShovelAnim {
         return snap(variant == 0 ? THRUST : BACKHAND, variant == 0 ? THRUST_TIME : BACKHAND_TIME, clamp(t));
     }
 
-    /** Длительность удара в тиках: обратный мах в 1,5 раза быстрее укола. */
-    public static int strikeTicks(int variant) {
+    /** Длительность удара в тиках. */
+    public static float strikeTicks(int variant) {
         return variant == 0 ? THRUST_TICKS : BACKHAND_TICKS;
     }
 
@@ -133,6 +135,7 @@ public final class ShovelAnim {
             }
             return r;
         }
+        if (variant == 1) after *= BACKHAND_SPEED; // отдача затухает в том же темпе, что и мах
         float fade = (float) Math.exp(-after * 0.65f) * clamp((10 - after) / 3);
         float kick = fade * clamp(0.5f + after) * (hit ? 1.8f : 1);
         float shake = hit ? (float) Math.sin(after * 4.2f) * fade : 0;

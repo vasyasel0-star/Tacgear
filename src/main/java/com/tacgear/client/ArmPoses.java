@@ -64,6 +64,23 @@ final class ArmPoses {
         part.z += to[3] * grip;
     });
 
+    private static float[] thrower = {0, 0, 0};
+
+    static void thrower(float[] pose) {
+        thrower = pose;
+    }
+
+    /** Рука с томагавком или ножом: замах, бросок, удары. */
+    static final HumanoidModel.ArmPose THROWER = HumanoidModel.ArmPose.create("TACGEAR_THROWER", false, (model, entity, arm) -> {
+        boolean right = arm == HumanoidArm.RIGHT;
+        ModelPart part = right ? model.rightArm : model.leftArm;
+        int side = right ? 1 : -1;
+        model.attackTime = 0;
+        part.xRot = thrower[0];
+        part.yRot = side * thrower[1];
+        part.zRot = side * thrower[2];
+    });
+
     static void init() {
         // вызов нужен, чтобы поза создалась при запуске игры
     }

@@ -22,9 +22,13 @@ public final class ModClientEvents {
     static final KeyMapping WRIST_KEY =
             new KeyMapping("key.tacgear.wrist", InputConstants.KEY_V, "key.categories.tacgear");
 
+    static final KeyMapping THROW_KEY =
+            new KeyMapping("key.tacgear.throw", InputConstants.KEY_R, "key.categories.tacgear");
+
     @SubscribeEvent
     public static void keys(RegisterKeyMappingsEvent event) {
         event.register(LAMP_KEY);
+        event.register(THROW_KEY);
         event.register(WRIST_KEY);
         event.register(GOGGLES_KEY);
     }
@@ -33,6 +37,7 @@ public final class ModClientEvents {
     public static void renderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(com.tacgear.TacGear.BACKPACK_ENTITY.get(), context -> BackpackRender.block());
         event.registerBlockEntityRenderer(com.tacgear.TacGear.KAZANOK_ENTITY.get(), context -> CampRender.kazanok());
+        event.registerEntityRenderer(com.tacgear.TacGear.THROWN.get(), ThrowRender.Flying::new);
         event.registerBlockEntityRenderer(com.tacgear.TacGear.TENT_ENTITY.get(), context -> CampRender.tent());
     }
 

@@ -162,5 +162,9 @@
   "message.tacgear.radio.target": "Рация [%s] %s: метка %s %s %s (%s м)",
   "tooltip.tacgear.radio": "ПКМ: меню. Shift+ПКМ: метка на то, куда смотрите",
   "screen.tacgear.radio.send": "Передать мои координаты",
-  "screen.tacgear.radio.friends": "Свои (пусто = слышат все на канале)"
+  "screen.tacgear.radio.friends": "Свои (пусто = слышат все на канале)",
+  "item.tacgear.tomahawk": "Томагавк",
+  "item.tacgear.throwing_knife": "Метательный нож",
+  "key.tacgear.throw": "Прицел для броска (держать)",
+  "entity.tacgear.thrown_weapon": "Брошенное оружие"
 }

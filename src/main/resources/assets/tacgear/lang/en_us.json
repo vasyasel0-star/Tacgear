@@ -162,5 +162,9 @@
   "message.tacgear.radio.target": "Radio [%s] %s: marker %s %s %s (%s m)",
   "tooltip.tacgear.radio": "Right-click: menu. Shift+right-click: mark what you look at",
   "screen.tacgear.radio.send": "Send my coordinates",
-  "screen.tacgear.radio.friends": "Contacts (empty = whole channel)"
+  "screen.tacgear.radio.friends": "Contacts (empty = whole channel)",
+  "item.tacgear.tomahawk": "Tomahawk",
+  "item.tacgear.throwing_knife": "Throwing Knife",
+  "key.tacgear.throw": "Aim throw (hold)",
+  "entity.tacgear.thrown_weapon": "Thrown weapon"
 }

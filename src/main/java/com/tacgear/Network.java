@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
@@ -21,7 +22,7 @@ public final class Network {
     private Network() {}
 
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(TacGear.ID, "main"), () -> "4", "4"::equals, "4"::equals);
+            new ResourceLocation(TacGear.ID, "main"), () -> "5", "5"::equals, "5"::equals);
 
     private record ToggleGoggles() {}
 
@@ -40,7 +41,45 @@ public final class Network {
         CHANNEL.sendToServer(new Radio(offhand, action, id));
     }
 
+    /** Клиент: 0 опустил, 1 целится, 2 метнул. */
+    private record ThrowAction(int action) {}
+
+    private record ThrowPose(int entity, int action) {}
+
+    public static void throwAction(int action) {
+        CHANNEL.sendToServer(new ThrowAction(action));
+    }
+
+    private static void throwing(ServerPlayer player, int action) {
+        if (player == null || !player.isAlive() || player.isSpectator() || action < 0 || action > 2) return;
+        if (action == 2) {
+            ItemStack stack = player.getMainHandItem();
+            if (!(stack.getItem() instanceof ThrowingItem item) || player.getCooldowns().isOnCooldown(item)) return;
+            ThrownWeapon weapon = new ThrownWeapon(player.level(), player, stack, player.getInventory().selected);
+            weapon.shootFromRotation(player, player.getXRot(), player.getYRot(), 0, item.axe ? 1.55f : 1.95f, 0.4f);
+            weapon.pickup = player.getAbilities().instabuild
+                    ? AbstractArrow.Pickup.CREATIVE_ONLY : AbstractArrow.Pickup.ALLOWED;
+            player.level().addFreshEntity(weapon);
+            player.getCooldowns().addCooldown(item, 6);
+            if (!player.getAbilities().instabuild) stack.shrink(1);
+        }
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> player), new ThrowPose(player.getId(), action));
+    }
+
     static void register() {
+        CHANNEL.registerMessage(6, ThrowAction.class, (msg, buf) -> buf.writeVarInt(msg.action()),
+                buf -> new ThrowAction(buf.readVarInt()), (msg, context) -> {
+            context.get().enqueueWork(() -> throwing(context.get().getSender(), msg.action()));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(7, ThrowPose.class, (msg, buf) -> {
+            buf.writeVarInt(msg.entity());
+            buf.writeVarInt(msg.action());
+        }, buf -> new ThrowPose(buf.readVarInt(), buf.readVarInt()), (msg, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.tacgear.client.ThrowClient.receive(msg.entity(), msg.action())));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(5, Radio.class, (msg, buf) -> {
             buf.writeBoolean(msg.offhand());
             buf.writeVarInt(msg.action());
