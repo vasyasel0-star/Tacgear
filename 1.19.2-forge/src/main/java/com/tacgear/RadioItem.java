@@ -92,7 +92,7 @@ public class RadioItem extends Item {
         boolean target = look && hit.getType() == HitResult.Type.BLOCK && hit.getLocation().distanceTo(player.getEyePosition()) > 8;
         BlockPos at = target ? new BlockPos(hit.getLocation()) : player.blockPosition();
         int channel = channel(stack);
-        ServerLevel server = player.serverLevel();
+        ServerLevel server = player.getLevel();
         for (ServerPlayer other : server.players()) {
             if (!hears(player, stack, other)) continue;
             int distance = (int) Math.sqrt(other.blockPosition().distSqr(at));

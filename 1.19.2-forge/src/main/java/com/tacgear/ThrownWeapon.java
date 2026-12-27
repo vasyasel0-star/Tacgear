@@ -24,7 +24,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.common.Tags;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
+import net.minecraft.core.Rotations;
 
 /** Летящий томагавк или нож: втыкается в блоки и тела, подбирается обратно. */
 public class ThrownWeapon extends AbstractArrow {
@@ -33,8 +33,8 @@ public class ThrownWeapon extends AbstractArrow {
     /** Номер существа, в котором торчит оружие, или -1. */
     private static final EntityDataAccessor<Integer> STUCK =
             SynchedEntityData.defineId(ThrownWeapon.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Vector3f> OFFSET =
-            SynchedEntityData.defineId(ThrownWeapon.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Rotations> OFFSET =
+            SynchedEntityData.defineId(ThrownWeapon.class, EntityDataSerializers.ROTATIONS);
     private static final EntityDataAccessor<Float> YAW =
             SynchedEntityData.defineId(ThrownWeapon.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> PITCH =
@@ -52,14 +52,14 @@ public class ThrownWeapon extends AbstractArrow {
 
     private void release() {
         if (held == null) return;
-        WeaponTriggers.release(level(), held);
+        WeaponTriggers.release(this.level, held);
         held = null;
     }
 
     /** Подобрали или исчезло: отпускаем. При выгрузке чанка ничего не трогаем. */
     @Override
     public void remove(RemovalReason reason) {
-        if (!level().isClientSide && reason.shouldDestroy()) release();
+        if (!this.level.isClientSide && reason.shouldDestroy()) release();
         super.remove(reason);
     }
 
@@ -69,7 +69,7 @@ public class ThrownWeapon extends AbstractArrow {
 
     public ThrownWeapon(Level level, LivingEntity owner, ItemStack stack, int slot) {
         super(TacGear.THROWN.get(), owner, level);
-        entityData.set(ITEM, stack.copyWithCount(1));
+        entityData.set(ITEM, net.minecraftforge.items.ItemHandlerHelper.copyStackWithSize(stack, 1));
         this.slot = slot;
     }
 
@@ -78,7 +78,7 @@ public class ThrownWeapon extends AbstractArrow {
         super.defineSynchedData();
         entityData.define(ITEM, ItemStack.EMPTY);
         entityData.define(STUCK, -1);
-        entityData.define(OFFSET, new Vector3f());
+        entityData.define(OFFSET, new Rotations(0, 0, 0));
         entityData.define(YAW, 0f);
         entityData.define(PITCH, 0f);
     }
@@ -100,8 +100,8 @@ public class ThrownWeapon extends AbstractArrow {
             return;
         }
         super.tick();
-        if (!level().isClientSide && held != null) {
-            if (inGround) WeaponTriggers.hold(level(), held);
+        if (!this.level.isClientSide && held != null) {
+            if (inGround) WeaponTriggers.hold(this.level, held);
             else release();
         }
         // топор тяжелее и падает круче стрелы
@@ -117,16 +117,16 @@ public class ThrownWeapon extends AbstractArrow {
     /** Двигается вместе с телом, в котором торчит. Цель умерла или пропала: падает на землю. */
     private void follow(int id) {
         baseTick();
-        Entity target = level().getEntity(id);
+        Entity target = this.level.getEntity(id);
         if (target == null || !target.isAlive()) {
-            if (!level().isClientSide) {
+            if (!this.level.isClientSide) {
                 entityData.set(STUCK, -1);
                 setDeltaMovement(0, 0.1, 0);
             }
             return;
         }
         float body = target instanceof LivingEntity living ? living.yBodyRot : target.getYRot();
-        Vec3 at = target.position().add(new Vec3(entityData.get(OFFSET)).yRot((float) Math.toRadians(-body)));
+        Vec3 at = target.position().add(new Vec3(entityData.get(OFFSET).getX(), entityData.get(OFFSET).getY(), entityData.get(OFFSET).getZ()).yRot((float) Math.toRadians(-body)));
         setPos(at.x, at.y, at.z);
         yRotO = getYRot();
         xRotO = getXRot();
@@ -148,16 +148,16 @@ public class ThrownWeapon extends AbstractArrow {
     @Override
     protected void onHitBlock(BlockHitResult result) {
         BlockPos pos = result.getBlockPos();
-        BlockState block = level().getBlockState(pos);
+        BlockState block = this.level.getBlockState(pos);
         // топор разбивает стекло и летит дальше
         if (axe() && (block.is(Tags.Blocks.GLASS) || block.is(Tags.Blocks.GLASS_PANES))
                 && getOwner() instanceof Player player && player.mayBuild()) {
-            if (level().isClientSide) return;
-            if (level().mayInteract(player, pos)) {
-                level().destroyBlock(pos, false, player);
+            if (this.level.isClientSide) return;
+            if (this.level.mayInteract(player, pos)) {
+                this.level.destroyBlock(pos, false, player);
                 Vec3 motion = getDeltaMovement().scale(0.8);
                 // если сразу за стеклом стена, не проскакиваем сквозь неё
-                BlockHitResult next = level().clip(new ClipContext(position(), position().add(motion),
+                BlockHitResult next = this.level.clip(new ClipContext(position(), position().add(motion),
                         ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
                 if (next.getType() != HitResult.Type.MISS)
                     motion = next.getLocation().subtract(position()).scale(0.9);
@@ -176,12 +176,12 @@ public class ThrownWeapon extends AbstractArrow {
             return;
         }
         super.onHitBlock(result);
-        if (!level().isClientSide && getOwner() instanceof Player player) WeaponTriggers.hit(this, result, player);
+        if (!this.level.isClientSide && getOwner() instanceof Player player) WeaponTriggers.hit(this, result, player);
     }
 
     @Override
     protected void onHitEntity(EntityHitResult result) {
-        if (level().isClientSide) return;
+        if (this.level.isClientSide) return;
         Entity target = result.getEntity();
         Vec3 from = position(), motion = getDeltaMovement();
         Vec3 point = target.getBoundingBox().inflate(0.3).clip(from, from.add(motion)).orElse(from);
@@ -203,7 +203,7 @@ public class ThrownWeapon extends AbstractArrow {
         // остаётся торчать: точку попадания запоминаем относительно корпуса цели
         Vec3 offset = point.add(motion.normalize().scale(0.15)).subtract(target.position())
                 .yRot((float) Math.toRadians(living.yBodyRot));
-        entityData.set(OFFSET, offset.toVector3f());
+        entityData.set(OFFSET, new Rotations((float) offset.x, (float) offset.y, (float) offset.z));
         entityData.set(YAW, getYRot() + living.yBodyRot);
         entityData.set(PITCH, getXRot());
         entityData.set(STUCK, target.getId());
@@ -214,11 +214,11 @@ public class ThrownWeapon extends AbstractArrow {
     /** Подбирается проходом рядом. Из живой цели выдёргивается только вприсядку вплотную. */
     @Override
     public void playerTouch(Player player) {
-        if (level().isClientSide) return;
+        if (this.level.isClientSide) return;
         boolean stuck = entityData.get(STUCK) >= 0;
         if (stuck ? !player.isCrouching() || tickCount < 20 : !(inGround || isNoPhysics()) || shakeTime > 0) return;
         if (tryPickup(player)) {
-            level().playSound(null, player.blockPosition(), ModSounds.WEAPON_PICKUP.get(), SoundSource.PLAYERS, 0.8f, 1);
+            this.level.playSound(null, player.blockPosition(), ModSounds.WEAPON_PICKUP.get(), SoundSource.PLAYERS, 0.8f, 1);
             player.take(this, 1);
             discard();
         }
@@ -234,7 +234,7 @@ public class ThrownWeapon extends AbstractArrow {
     public InteractionResult interact(Player player, net.minecraft.world.InteractionHand hand) {
         if (!inGround) return InteractionResult.PASS;
         playerTouch(player);
-        return InteractionResult.sidedSuccess(level().isClientSide);
+        return InteractionResult.sidedSuccess(this.level.isClientSide);
     }
 
     /** Возвращается в тот же слот хотбара, из которого брошен, если тот свободен. */

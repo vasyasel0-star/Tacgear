@@ -35,7 +35,7 @@ public class KazanokBlockEntity extends BlockEntity {
     boolean put(ItemStack held, boolean creative) {
         for (int i = 0; i < items.size(); i++) {
             if (!items.get(i).isEmpty()) continue;
-            items.set(i, held.copyWithCount(1));
+            items.set(i, net.minecraftforge.items.ItemHandlerHelper.copyStackWithSize(held, 1));
             time[i] = 0;
             if (!creative) held.shrink(1);
             changed();
@@ -53,7 +53,7 @@ public class KazanokBlockEntity extends BlockEntity {
             cooking = true;
             var recipe = be.recipe(raw);
             if (recipe.isPresent() && ++be.time[i] < recipe.get().getCookingTime()) continue;
-            ItemStack done = recipe.map(r -> r.assemble(new SimpleContainer(raw), level.registryAccess())).orElse(raw);
+            ItemStack done = recipe.map(r -> r.assemble(new SimpleContainer(raw))).orElse(raw);
             Containers.dropItemStack(level, pos.getX(), pos.getY() + 0.8, pos.getZ(), done);
             be.items.set(i, ItemStack.EMPTY);
             be.changed();

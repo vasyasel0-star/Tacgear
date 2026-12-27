@@ -1,7 +1,6 @@
 package com.tacgear;
 
 import com.tacgear.core.ArmorSet;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -41,7 +40,7 @@ public final class Abilities {
 
     /** Наш эффект: фоновый, без частиц и короткий. Зелья под эти признаки не подходят. */
     private static boolean fromSuit(MobEffectInstance e) {
-        return e.isAmbient() && !e.isVisible() && e.endsWithin(FIRE_TICKS);
+        return e.isAmbient() && !e.isVisible() && e.getDuration() <= FIRE_TICKS;
     }
 
     private static void fireSuit(Player p, boolean worn) {
@@ -118,9 +117,8 @@ public final class Abilities {
     @SubscribeEvent
     public static void bullet(LivingHurtEvent event) {
         if (!(event.getEntity() instanceof Player p)) return;
-        var type = event.getSource().typeHolder().unwrapKey().orElse(null);
-        if (type == null || !type.location().getNamespace().equals("tacz")
-                || !type.location().getPath().startsWith("bullet")) return;
+        String id = event.getSource().getMsgId();
+        if (!id.startsWith("tacz")) return;
         float head = shield(p, EquipmentSlot.HEAD), chest = shield(p, EquipmentSlot.CHEST);
         float total = head * 0.25f + chest * 0.45f + shield(p, EquipmentSlot.LEGS) * 0.2f
                 + shield(p, EquipmentSlot.FEET) * 0.1f;
@@ -143,13 +141,13 @@ public final class Abilities {
         if (set == null) return;
         DamageSource source = event.getSource();
         float k = 1;
-        if (source.is(DamageTypeTags.IS_EXPLOSION)) {
+        if (source.isExplosion()) {
             if (set == ArmorSet.EOD) k = 0.4f;                 // сапёрный костюм: -60% от взрывов
             else if (set == ArmorSet.JUGGERNAUT) k = 0.7f;     // -30% и сверху Сопротивление I
         }
-        if (set == ArmorSet.TANKER && source.is(DamageTypeTags.IS_FIRE)) k = 0.6f; // огнеупорный комбинезон
+        if (set == ArmorSet.TANKER && source.isFire()) k = 0.6f; // огнеупорный комбинезон
         if (set == ArmorSet.PILOT && source == DamageSource.FLY_INTO_WALL) k = 0.4f; // шлем лётчика: удар на элитрах
-        if (set == ArmorSet.COSMONAUT && source.is(DamageTypeTags.IS_FALL)) k = 0.4f; // мягкая посадка: -60%
+        if (set == ArmorSet.COSMONAUT && source == DamageSource.FALL) k = 0.4f; // мягкая посадка: -60%
         if (k < 1) event.setAmount(event.getAmount() * k);
     }
 

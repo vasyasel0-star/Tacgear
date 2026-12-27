@@ -79,7 +79,7 @@ public class TentBlock extends BaseEntityBlock {
     }
 
     @Override
-    public boolean isPossibleToRespawnInThis(BlockState state) {
+    public boolean isPossibleToRespawnInThis() {
         return true;
     }
 

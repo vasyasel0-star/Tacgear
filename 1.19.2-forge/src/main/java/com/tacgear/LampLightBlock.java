@@ -25,7 +25,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class LampLightBlock extends Block implements SimpleWaterloggedBlock {
     public LampLightBlock() {
         super(BlockBehaviour.Properties.of(net.minecraft.world.level.material.Material.AIR).noCollission().noLootTable().noOcclusion()
-                .instabreak().pushReaction(PushReaction.DESTROY).lightLevel(state -> 14));
+                .instabreak().lightLevel(state -> 14));
         registerDefaultState(stateDefinition.any().setValue(BlockStateProperties.WATERLOGGED, false));
     }
 
@@ -70,5 +70,10 @@ public class LampLightBlock extends Block implements SimpleWaterloggedBlock {
         });
         if (used || moving) level.scheduleTick(pos, this, moving ? 1 : 2);
         else level.removeBlock(pos, false);
+    }
+
+    @Override
+    public PushReaction getPistonPushReaction(net.minecraft.world.level.block.state.BlockState state) {
+        return PushReaction.DESTROY;
     }
 }

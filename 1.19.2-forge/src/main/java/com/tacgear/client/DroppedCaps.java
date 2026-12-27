@@ -85,7 +85,7 @@ public final class DroppedCaps {
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || CAPS.isEmpty() || world == null) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || CAPS.isEmpty() || world == null) return;
         Minecraft mc = Minecraft.getInstance();
         PoseStack pose = event.getPoseStack();
         Vec3 camera = event.getCamera().getPosition();

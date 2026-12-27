@@ -91,7 +91,7 @@ final class WristDevice {
         pose.scale(1 / 1.5f, 1, 1);
         for (int i = 0; i < lines.length; i++)
             mc.font.drawInBatch(lines[i], 0, i * 10, 0xFF78FF78, false, pose.last().pose(), buffers,
-                    Font.DisplayMode.NORMAL, 0, 0xF000F0);
+                    false, 0, 0xF000F0);
         pose.popPose();
     }
 }

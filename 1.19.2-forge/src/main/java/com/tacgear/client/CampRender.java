@@ -128,7 +128,7 @@ public final class CampRender {
                 pose.mulPose(com.mojang.math.Vector3f.XP.rotationDegrees(90));
                 pose.scale(0.22f, 0.22f, 0.22f);
                 Minecraft.getInstance().getItemRenderer().renderStatic(food, ItemTransforms.TransformType.FIXED, light,
-                        OverlayTexture.NO_OVERLAY, pose, buffers, be.getLevel(), i);
+                        OverlayTexture.NO_OVERLAY, pose, buffers, i);
                 pose.popPose();
             }
             pose.popPose();

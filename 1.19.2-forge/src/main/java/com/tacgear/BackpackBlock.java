@@ -64,7 +64,7 @@ public class BackpackBlock extends BaseEntityBlock {
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
-        if (level.getBlockEntity(pos) instanceof BackpackBlockEntity be) be.setBag(stack.copyWithCount(1));
+        if (level.getBlockEntity(pos) instanceof BackpackBlockEntity be) be.setBag(net.minecraftforge.items.ItemHandlerHelper.copyStackWithSize(stack, 1));
     }
 
     @Override
@@ -73,7 +73,7 @@ public class BackpackBlock extends BaseEntityBlock {
             player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new ShulkerBoxMenu(id, inventory, be.container()) {
                 @Override
                 public boolean stillValid(Player user) {
-                    return !be.isRemoved() && user.distanceToSqr(pos.getCenter()) <= 64;
+                    return !be.isRemoved() && user.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) <= 64;
                 }
             }, be.bag().getHoverName()));
         }
