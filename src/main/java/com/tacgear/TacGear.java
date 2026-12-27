@@ -89,7 +89,7 @@ public class TacGear {
                             GHILLIE, GHILLIE_WINTER, FINN_SNIPER, FOREST, DESERT, ARCTIC, URBAN, BLACK_MULTICAM,
                             // спецслужбы
                             NIGHT_OPS, SWAT, POLICE, FIREFIGHTER, EOD, JUGGERNAUT, TANKER, CHEM_LAB, RAD_SUIT,
-                            PILOT, DIVER, PARATROOPER,
+                            PILOT, DIVER, PARATROOPER, VDV,
                             // история и сталкеры
                             USSR_1941, USSR_PILOTKA, USSR_AFGHAN, WEHR_FIELD, WEHR_OFFICER, ZONE_WANDERER, TUNNEL_RANGER,
                             // космос

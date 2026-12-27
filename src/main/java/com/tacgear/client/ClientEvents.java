@@ -59,13 +59,16 @@ public final class ClientEvents {
         if (LAYERED.add(renderer)) {
             if (model instanceof HumanoidModel) {
                 renderer.addLayer(new BackpackLayer(renderer));
-                renderer.addLayer(new ChuteLayer(renderer));
             }
             renderer.addLayer(new ThermalLayer(renderer));
         }
         LivingEntity entity = event.getEntity();
         if (entity instanceof Player && model instanceof HumanoidModel<?> humanoid && GoggleState.moving(entity)) {
             humanoid.rightArmPose = ArmPoses.ADJUST;
+        }
+        if (entity instanceof Player jumper && model instanceof HumanoidModel<?> humanoid && com.tacgear.Abilities.chuteOpen(jumper)) {
+            humanoid.rightArmPose = ArmPoses.CHUTE;
+            humanoid.leftArmPose = ArmPoses.CHUTE;
         }
         ShovelMotion.wrist = 0;
         BatonMotion.wrist = 0;
@@ -92,6 +95,14 @@ public final class ClientEvents {
         if (!(state.getBlock() instanceof com.tacgear.TentBlock)) return;
         var head = state.getValue(com.tacgear.TentBlock.FACING);
         event.getPoseStack().translate(head.getStepX() * 0.45, -0.42, head.getStepZ() * 0.45);
+    }
+
+    @SubscribeEvent
+    public static void key(net.minecraftforge.client.event.InputEvent.Key event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.screen != null || event.getAction() != 1
+                || !ModClientEvents.CHUTE_KEY.matches(event.getKey(), event.getScanCode())) return;
+        if (com.tacgear.Abilities.deploy(mc.player)) Network.openChute();
     }
 
     @SubscribeEvent

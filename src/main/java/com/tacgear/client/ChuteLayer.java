@@ -1,34 +1,63 @@
 package com.tacgear.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import com.tacgear.Abilities;
 import com.tacgear.TacGear;
 import com.tacgear.core.Geometry;
 import com.tacgear.core.PoliceGear;
-import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
-/** Раскрытый купол над десантником. */
-public class ChuteLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
-    private static final ResourceLocation TEXTURE = new ResourceLocation(TacGear.ID, "textures/armor/paratrooper.png");
+/** Раскрытые купола. Рисуются в мире, а не слоем игрока: видны от первого лица и когда сам игрок вне кадра. */
+@Mod.EventBusSubscriber(modid = TacGear.ID, value = Dist.CLIENT)
+public final class ChuteLayer {
+    private ChuteLayer() {}
 
-    public ChuteLayer(RenderLayerParent<T, M> parent) {
-        super(parent);
-    }
+    private static final ResourceLocation TEXTURE = new ResourceLocation(TacGear.ID, "textures/armor/chute.png");
 
-    @Override
-    public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity, float limbSwing, float limbSwingAmount,
-                       float partialTick, float age, float headYaw, float headPitch) {
-        if (!(entity instanceof Player player) || entity.isInvisible() || !Abilities.chuteOpen(player)) return;
-        MeshRender.emit(Geometry.get("chute", false, PoliceGear::chute), pose,
-                buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light,
-                LivingEntityRenderer.getOverlayCoords(entity, 0), 1, 1, 1, 1);
+    @SubscribeEvent
+    public static void render(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        Vec3 camera = event.getCamera().getPosition();
+        float partial = event.getPartialTick();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        RenderType type = RenderType.entityCutoutNoCull(TEXTURE);
+        boolean drawn = false;
+        for (Player player : mc.level.players()) {
+            if (player.isInvisible() || !Abilities.chuteOpen(player)) continue;
+            Vec3 at = player.getPosition(partial);
+            PoseStack pose = event.getPoseStack();
+            pose.pushPose();
+            pose.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
+            // те же преобразования, что у модели игрока: начало координат у шеи
+            pose.mulPose(Axis.YP.rotationDegrees(180 - Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot)));
+            pose.scale(-0.9375f, -0.9375f, 0.9375f);
+            pose.translate(0, -1.501, 0);
+            int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(at.x, at.y + 2, at.z));
+            VertexConsumer out = buffers.getBuffer(type);
+            MeshRender.emit(Geometry.get("chute", false, PoliceGear::chute), pose, out, light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+            // от первого лица слайдер закрывал бы обзор
+            if (player != mc.player || !mc.options.getCameraType().isFirstPerson())
+                MeshRender.emit(Geometry.get("slider", false, PoliceGear::slider), pose, out, light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+            pose.popPose();
+            drawn = true;
+        }
+        if (drawn) buffers.endBatch(type);
     }
 }

@@ -14,6 +14,7 @@ final class Kits {
         if (s == ArmorSet.PILOT) pilotHead(m);
         else if (s == ArmorSet.DIVER) diverHead(m);
         else if (s == ArmorSet.COSMONAUT) spaceHead(m);
+        else if (s == ArmorSet.VDV) beret(m);
         else paraHead(m);
         m.lod = detail;
     }
@@ -268,11 +269,11 @@ final class Kits {
         if (side < 0) m.box(-2.9f, 7.0f, 0.3f, 0.3f, 1.5f, 0.55f, Paint.DARK);             // стропорез
     }
 
-    private static void paraBoot(Mesh m) {
+    static void paraBoot(Mesh m, Paint laces) {
         m.tube(0, 0, 8.4f, 11.5f, 2.75f, 2.75f, 2.68f, 2.68f, 3.5f, Paint.DARK);
         m.blob(0, 11.1f, -0.7f, 2.7f, 1.2f, 3.55f, 3.5f, Paint.DARK);
         m.box(0, 12.15f, -0.6f, 2.8f, 0.4f, 3.6f, Paint.DARK);
-        for (int i = 0; i < 4; i++) m.box(0, 8.8f + i * 0.55f, -2.82f, 1.0f, 0.11f, 0.1f, Paint.VISOR);
+        for (int i = 0; i < 4; i++) m.box(0, 8.8f + i * 0.55f, -2.82f, 1.0f, 0.11f, 0.1f, laces);
         m.tube(0, 0, 8.3f, 8.8f, 2.86f, 2.86f, 2.86f, 2.86f, 3.5f, Paint.ACCENT);
     }
 
@@ -333,6 +334,59 @@ final class Kits {
         for (int i = 0; i < 5; i++) m.box(0, 8.0f + i * 0.55f, -2.86f, 1.0f, 0.11f, 0.1f, Paint.VISOR);
     }
 
+    // ---------- ВДВ: голубой берет и тельняшка ----------
+
+    private static void beret(Mesh m) {
+        // околыш, затем тулья: заломлена на правый бок, спереди приподнята под кокарду
+        float[][] rows = { // y, радиус, сдвиг вбок, квадратность
+                {-6.7f, 4.55f, 0, 10}, {-7.45f, 4.62f, 0, 10}, {-7.5f, 4.62f, 0, 10}, {-8.2f, 4.95f, -0.45f, 6},
+                {-8.9f, 5.1f, -0.8f, 4}, {-9.55f, 4.5f, -0.8f, 3}, {-9.95f, 2.8f, -0.6f, 2.4f}, {-10.05f, 0.02f, -0.5f, 2}};
+        int seg = 28;
+        for (int i = 0; i + 1 < rows.length; i++)
+            for (int j = 0; j < seg; j++)
+                m.quad(beretPoint(rows, i, j, seg), beretPoint(rows, i, j + 1, seg), beretPoint(rows, i + 1, j + 1, seg),
+                        beretPoint(rows, i + 1, j, seg), i == 0 ? Paint.DARK : Paint.VISOR);
+        // кокарда: серебристый венок и красная звезда спереди
+        m.blob(1.1f, -7.9f, -4.95f, 0.95f, 0.85f, 0.18f, 2, Paint.GLOW);
+        m.red = true;
+        m.star(1.1f, -7.9f, -5.17f, 0.65f, Paint.ACCENT);
+        m.red = false;
+    }
+
+    private static float[] beretPoint(float[][] rows, int i, int j, int seg) {
+        double a = Math.PI * 2 * j / seg;
+        float[] r = rows[i];
+        float e = 2 / r[3], x = sp(Math.cos(a), e), z = sp(Math.sin(a), e);
+        float droop = i < 3 ? 0 : -x * 0.45f + z * 0.2f;       // правый бок и затылок ниже, перед выше
+        float ny = i < 3 ? 0 : i == 3 ? -0.3f : (i - 3) * -0.45f;
+        float side = i >= 6 ? 0.35f : 1;
+        return new float[]{r[2] + x * r[1], r[0] + droop * Math.min(1, r[1] / 4), z * r[1], x * side, ny, z * side};
+    }
+
+    static void vdvBody(Mesh m) {
+        coverall(m);
+        // тельняшка в вырезе куртки
+        for (int i = 0; i < 7; i++)
+            m.box(0, -0.1f + i * 0.45f, -3.02f, 2.1f - i * 0.27f, 0.225f, 0.08f, i % 2 == 0 ? Paint.GLOW : Paint.VISOR);
+        for (int i = -1; i <= 1; i += 2) {
+            m.sweep(new float[][]{{i * 2.4f, -0.3f, -3.15f}, {i * 0.15f, 3.2f, -3.15f}}, 0.3f, false, true, 6, Paint.CAMO);  // лацканы
+            m.box(i * 2.7f, 4.4f, -3.05f, 1.35f, 1.05f, 0.18f, Paint.CAMO);              // нагрудные карманы
+            m.box(i * 2.7f, 3.35f, -3.22f, 1.45f, 0.3f, 0.12f, Paint.CAMO);
+            // подвесная система парашюта
+            m.box(i * 3.95f, 4.2f, -3.3f, 0.38f, 4.6f, 0.14f, Paint.ACCENT);
+            m.box(i * 3.95f, -0.45f, 0, 0.45f, 0.25f, 3.45f, Paint.ACCENT);
+            m.box(i * 3.95f, 2.2f, -3.5f, 0.52f, 0.42f, 0.12f, Paint.DARK);
+        }
+        m.box(0, 6.0f, -3.4f, 4.1f, 0.32f, 0.12f, Paint.ACCENT);                          // грудная перемычка
+        m.box(0, 6.0f, -3.55f, 0.6f, 0.5f, 0.14f, Paint.GLOW);
+        m.blob(-2.7f, 2.5f, -3.3f, 0.55f, 0.65f, 0.12f, 2, Paint.GLOW);                   // знак парашютиста
+        m.tube(0, 0, 8.6f, 10.0f, 5.05f, 3.12f, 5.05f, 3.12f, 6, Paint.DARK);             // ремень
+        m.box(0, 9.3f, -3.25f, 1.15f, 0.85f, 0.16f, Paint.GLOW);                          // бляха
+        m.red = true;
+        m.star(0, 9.3f, -3.45f, 0.65f, Paint.ACCENT);
+        m.red = false;
+    }
+
     // ---------- общее ----------
 
     private static void coverall(Mesh m) {
@@ -359,7 +413,7 @@ final class Kits {
     /** Снаряжение на спине: прячется под надетым рюкзаком. */
     static void back(Mesh m, Chest c) {
         if (c == Chest.DIVE) tanks(m);
-        else if (c == Chest.PARA) paraPack(m);
+        else if (c == Chest.PARA || c == Chest.FLIGHT) paraPack(m);   // ранец парашюта
     }
 
     static void arm(Mesh m, Chest c, int side) {
@@ -387,7 +441,7 @@ final class Kits {
     static boolean boot(Mesh m, Chest c) {
         if (c == Chest.SPACE) spaceBoot(m);
         else if (c == Chest.DIVE) diverBoot(m);
-        else if (c == Chest.PARA) paraBoot(m);
+        else if (c == Chest.PARA) paraBoot(m, Paint.VISOR);
         else return false;
         return true;
     }

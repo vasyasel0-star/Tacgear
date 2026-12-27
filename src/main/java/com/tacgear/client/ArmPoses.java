@@ -98,6 +98,15 @@ final class ArmPoses {
         part.zRot = side * baton[2];
     });
 
+    /** Под куполом: обе руки вверх, на свободных концах. */
+    static final HumanoidModel.ArmPose CHUTE = HumanoidModel.ArmPose.create("TACGEAR_CHUTE", false, (model, entity, arm) -> {
+        boolean right = arm == HumanoidArm.RIGHT;
+        ModelPart part = right ? model.rightArm : model.leftArm;
+        part.xRot = -2.85f;
+        part.yRot = 0;
+        part.zRot = right ? 0.12f : -0.12f;
+    });
+
     static void init() {
         // вызов нужен, чтобы поза создалась при запуске игры
     }

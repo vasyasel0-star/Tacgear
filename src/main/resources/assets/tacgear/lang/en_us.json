@@ -188,7 +188,13 @@
   "item.tacgear.police_baton": "Police Baton",
   "tooltip.tacgear.police_shield": "Hold use to block. Repair with iron",
   "tooltip.tacgear.police_baton": "Hits slow the target for 3 seconds",
-  "tooltip.tacgear.set.pilot": "Full set: -60% elytra collision damage",
+  "tooltip.tacgear.set.pilot": "Full set: -60% elytra collision damage. %s opens the parachute, sneak to stow it",
   "tooltip.tacgear.set.diver": "Full set: breathe underwater forever. Fins swim faster",
-  "tooltip.tacgear.set.paratrooper": "Full set: parachute opens while falling, sneak to cut it"
+  "tooltip.tacgear.set.paratrooper": "Full set: %s opens the parachute in the air, sneak to stow it",
+  "item.tacgear.vdv_helmet": "VDV Blue Beret",
+  "item.tacgear.vdv_chestplate": "VDV Jacket and Parachute",
+  "item.tacgear.vdv_leggings": "VDV Trousers",
+  "item.tacgear.vdv_boots": "VDV Boots",
+  "tooltip.tacgear.set.vdv": "Full set: %s opens the parachute in the air, sneak to stow it",
+  "key.tacgear.chute": "Open parachute"
 }

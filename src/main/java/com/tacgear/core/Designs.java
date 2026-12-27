@@ -298,7 +298,8 @@ public final class Designs {
 
     private static void newBody(Mesh m, ArmorSet s) {
         if (Kits.has(s.chest)) {
-            Kits.body(m, s.chest);
+            if (s == ArmorSet.VDV) Kits.vdvBody(m);
+            else Kits.body(m, s.chest);
             return;
         }
         if (s.chest == Chest.EOD) {
@@ -925,6 +926,7 @@ public final class Designs {
         m.matte = true;
         m.caps = true;
         boolean suit = s.chest == Chest.SUIT;
+        if (s == ArmorSet.VDV) { Kits.paraBoot(m, Paint.ACCENT); return; }   // синий на берцах ни к чему
         if (Kits.boot(m, s.chest)) return;
         if (s.chest == Chest.TUNNEL) { tunnelBoot(m); return; }
         if (s.chest == Chest.ZONE) { zoneBoot(m); return; }

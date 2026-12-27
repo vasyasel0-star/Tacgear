@@ -188,7 +188,13 @@
   "item.tacgear.police_baton": "Полицейская дубинка",
   "tooltip.tacgear.police_shield": "ПКМ держать — закрыться щитом. Чинится железом",
   "tooltip.tacgear.police_baton": "Удар замедляет на 3 секунды",
-  "tooltip.tacgear.set.pilot": "Полный комплект: -60% урона от удара о стену на элитрах",
+  "tooltip.tacgear.set.pilot": "Полный комплект: -60% урона от удара о стену на элитрах. %s раскрывает парашют, присед складывает",
   "tooltip.tacgear.set.diver": "Полный комплект: бесконечное дыхание под водой. Ласты ускоряют плавание",
-  "tooltip.tacgear.set.paratrooper": "Полный комплект: парашют раскрывается в падении, присед отцепляет"
+  "tooltip.tacgear.set.paratrooper": "Полный комплект: %s в полёте раскрывает парашют, присед складывает",
+  "item.tacgear.vdv_helmet": "ВДВ: голубой берет",
+  "item.tacgear.vdv_chestplate": "ВДВ: куртка с тельняшкой и парашютом",
+  "item.tacgear.vdv_leggings": "ВДВ: штаны",
+  "item.tacgear.vdv_boots": "ВДВ: берцы",
+  "tooltip.tacgear.set.vdv": "Полный комплект: %s в полёте раскрывает парашют, присед складывает",
+  "key.tacgear.chute": "Раскрыть парашют"
 }

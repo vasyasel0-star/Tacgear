@@ -25,9 +25,13 @@ public final class ModClientEvents {
     static final KeyMapping THROW_KEY =
             new KeyMapping("key.tacgear.throw", InputConstants.KEY_R, "key.categories.tacgear");
 
+    static final KeyMapping CHUTE_KEY =
+            new KeyMapping("key.tacgear.chute", InputConstants.KEY_R, "key.categories.tacgear");
+
     @SubscribeEvent
     public static void keys(RegisterKeyMappingsEvent event) {
         event.register(LAMP_KEY);
+        event.register(CHUTE_KEY);
         event.register(THROW_KEY);
         event.register(WRIST_KEY);
         event.register(GOGGLES_KEY);

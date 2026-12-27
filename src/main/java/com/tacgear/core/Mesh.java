@@ -28,6 +28,8 @@ public final class Mesh {
     public float grow = 1;
     /** Детали цвета GLOW без свечения: мех, верёвка. */
     public boolean matte;
+    /** Красные детали (звезда, флажок): берутся из узкой полоски атласа. */
+    public boolean red;
     /** Стекло рисуется отдельным полупрозрачным проходом. */
     public boolean glassPass;
     /** Закрывает торцы труб, чтобы в броне не было дыр. */
@@ -71,6 +73,9 @@ public final class Mesh {
                 float a = c[ui] / 24f, b = c[vi] / 24f;
                 u = CAMO_U * (0.15f + 0.7f * (a - (float) Math.floor(a)) + (q[ui] - c[ui]) / 24f + du);
                 v = 0.15f + 0.7f * (b - (float) Math.floor(b)) + (q[vi] - c[vi]) / 24f + dv;
+            } else if (red) {
+                u = 0.742f;
+                v = 0.5f;
             } else {
                 u = 0.76f + q[6] * 0.22f;
                 v = (paint.ordinal() - 1) * 0.25f + 0.01f + q[7] * 0.23f;

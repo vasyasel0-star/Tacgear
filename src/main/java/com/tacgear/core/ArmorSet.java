@@ -37,9 +37,10 @@ public enum ArmorSet {
     PILOT(Head.FLIGHT, Chest.FLIGHT, Ability.RESIST, "glass_pane", 1),
     DIVER(Head.DIVE, Chest.DIVE, Ability.WATER, "dried_kelp", 1),
     PARATROOPER(Head.PARA, Chest.PARA, Ability.SPEED, "string", 1),
-    COSMONAUT(Head.SPACE, Chest.SPACE, Ability.WATER, "orange_wool", 1);
+    COSMONAUT(Head.SPACE, Chest.SPACE, Ability.WATER, "orange_wool", 1),
+    VDV(Head.BERET, Chest.PARA, Ability.SPEED, "light_blue_wool", 1);
 
-    public enum Head { COMBAT, NVG, RATNIK, TANKER, HOOD, RIOT, MASK, AGENT, JUGG, CAP, SSH, PILOTKA, STAHL, PEAKED, EOD, CHEM, RAD, ZONE, TUNNEL, FIRE, FLIGHT, DIVE, PARA, SPACE }
+    public enum Head { COMBAT, NVG, RATNIK, TANKER, HOOD, RIOT, MASK, AGENT, JUGG, CAP, SSH, PILOTKA, STAHL, PEAKED, EOD, CHEM, RAD, ZONE, TUNNEL, FIRE, FLIGHT, DIVE, PARA, SPACE, BERET }
     public enum Chest { CARRIER, GHILLIE, SUIT, JUGG, UNIFORM, RKKA, WEHR, EOD, CHEM, RAD, ZONE, TUNNEL, FIRE, FLIGHT, DIVE, PARA, SPACE }
     public enum Ability { RESIST, STRENGTH, SPEED, SNIPER, FIRE, WATER, STEALTH, NIGHT, HERO, TANK }
 

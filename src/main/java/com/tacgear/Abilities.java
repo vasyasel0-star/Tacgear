@@ -84,23 +84,35 @@ public final class Abilities {
         p.getPersistentData().putBoolean(CHUTE, open);
     }
 
-    /** Купол раскрывается после 3,5 блоков падения. Присед отцепляет его. */
-    private static void parachute(Player p, ArmorSet set) {
-        boolean was = chuteOpen(p);
-        boolean air = set == ArmorSet.PARATROOPER && !p.onGround() && !p.isInWater() && !p.isInLava() && !p.isShiftKeyDown()
+    /** Комплекты с ранцем парашюта. */
+    private static boolean jumper(ArmorSet set) {
+        return set == ArmorSet.PARATROOPER || set == ArmorSet.VDV || set == ArmorSet.PILOT;
+    }
+
+    private static boolean canFly(Player p, ArmorSet set) {
+        return jumper(set) && !p.onGround() && !p.isInWater() && !p.isInLava() && !p.isShiftKeyDown()
                 && !p.isFallFlying() && !p.getAbilities().flying && !p.isPassenger() && !p.onClimbable();
-        boolean open = air && (was || p.fallDistance > 3.5f);
-        if (open) {
+    }
+
+    /** Нажата клавиша парашюта: раскрывает, если это сейчас возможно. */
+    public static boolean deploy(Player p) {
+        if (chuteOpen(p) || !canFly(p, fullSet(p))) return false;
+        setChute(p, true);
+        p.fallDistance = 0;
+        return true;
+    }
+
+    /** Раскрытый купол замедляет падение. Присед или земля складывают его. */
+    private static void parachute(Player p, ArmorSet set) {
+        if (!chuteOpen(p)) return;
+        if (canFly(p, set)) {
             Vec3 v = p.getDeltaMovement();
             if (v.y < CHUTE_SPEED) p.setDeltaMovement(v.x, v.y + (CHUTE_SPEED - v.y) * 0.25, v.z);
             p.fallDistance = 0;
+            return;
         }
-        if (open == was) return;
-        setChute(p, open);
-        if (p instanceof ServerPlayer server) {
-            Network.chute(server, open);
-            if (open) p.level().playSound(null, p.blockPosition(), SoundEvents.ARMOR_EQUIP_ELYTRA, SoundSource.PLAYERS, 1, 0.7f);
-        }
+        setChute(p, false);
+        if (p instanceof ServerPlayer server) Network.chute(server, false);
     }
 
     /** Доля урона, которую комплект пропускает. */

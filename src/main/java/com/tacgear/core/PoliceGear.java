@@ -141,30 +141,72 @@ public final class PoliceGear {
         }
     }
 
-    // ---------- купол парашюта (координаты туловища, y вниз) ----------
+    // ---------- парашют-крыло (координаты туловища, y вниз) ----------
 
+    private static final int CELLS = 9;
+    /** Радиус дуги крыла и половина размаха в радианах. */
+    private static final double ARC = 62, HALF = 0.76;
+    private static final float[] CHORD = {0, 0.05f, 0.13f, 0.25f, 0.42f, 0.62f, 0.82f, 1};
+
+    /** Купол, стропы и свободные концы. */
     public static void chute(Mesh m) {
-        int gores = 16, rows = 5;
-        float cy = -34, radius = 24, height = 12;
-        for (int i = 0; i < gores; i++) {
-            Paint paint = i % 2 == 0 ? Paint.CAMO : Paint.ACCENT;
-            for (int k = 0; k < rows; k++)
-                m.quad(canopy(i, k, gores, rows, cy, radius, height), canopy(i + 1, k, gores, rows, cy, radius, height),
-                        canopy(i + 1, k + 1, gores, rows, cy, radius, height), canopy(i, k + 1, gores, rows, cy, radius, height), paint);
+        for (int cell = 0; cell < CELLS; cell++) {
+            Paint top = cell % 2 == 0 ? Paint.CAMO : Paint.ACCENT;
+            for (int k = 0; k < 4; k++) {
+                float a = (cell + k / 4f) / CELLS, b = (cell + (k + 1) / 4f) / CELLS;
+                for (int i = 0; i + 1 < CHORD.length; i++) {
+                    panel(m, a, b, CHORD[i], CHORD[i + 1], true, top);
+                    panel(m, a, b, CHORD[i], CHORD[i + 1], false, Paint.CAMO);
+                }
+                // открытый воздухозаборник спереди
+                m.quad(wing(a, 0.07f, false), wing(b, 0.07f, false), wing(b, 0, true), wing(a, 0, true), Paint.DARK);
+            }
         }
-        // стропы к плечам
-        for (int i = 0; i < gores; i += 2) {
-            float[] rim = canopy(i, 0, gores, rows, cy, radius, height);
-            float shoulder = Math.signum(rim[0]) * 3.0f;
-            if (shoulder == 0) shoulder = rim[2] > 0 ? 3.0f : -3.0f;
-            m.sweep(new float[][]{{rim[0], rim[1], rim[2]}, {shoulder, -0.4f, 1.5f}}, 0.12f, false, false, 4, Paint.VISOR);
+        // нервюры между секциями
+        for (int cell = 0; cell <= CELLS; cell++) {
+            float s = cell / (float) CELLS;
+            for (int i = 0; i + 1 < CHORD.length; i++)
+                m.quad(wing(s, CHORD[i], false), wing(s, CHORD[i + 1], false), wing(s, CHORD[i + 1], true), wing(s, CHORD[i], true), Paint.ACCENT);
         }
+        // стропы: по три ряда от нервюр к четырём свободным концам
+        for (int cell = 0; cell <= CELLS; cell++) {
+            float s = cell / (float) CELLS;
+            float[] rows = {0.08f, 0.45f, 0.85f};
+            for (int r = 0; r < rows.length; r++) {
+                float[] p = wing(s, rows[r], false);
+                float x = s < 0.5f ? -5 : 5, z = r == 0 ? -2 : 2.2f;
+                m.sweep(new float[][]{{p[0], p[1], p[2]}, {x, -18, z}, {x * 0.9f, -13, z}}, 0.085f, false, false, 3, Paint.VISOR);
+            }
+        }
+        for (int side = -1; side <= 1; side += 2)
+            for (int end = -1; end <= 1; end += 2)
+                m.sweep(new float[][]{{side * 3.0f, -0.4f, end * 1.3f}, {side * 4.5f, -13, end < 0 ? -2 : 2.2f}},
+                        0.28f, false, false, 4, Paint.GLOW);
     }
 
-    private static float[] canopy(int gore, int row, int gores, int rows, float cy, float radius, float height) {
-        double a = Math.PI * 2 * gore / gores, t = Math.PI / 2 * row / rows * 0.96;
-        float c = (float) Math.cos(t), s = (float) Math.sin(t);
-        float x = (float) Math.cos(a) * c, z = (float) Math.sin(a) * c;
-        return new float[]{x * radius, cy - s * height, z * radius, x, -s * 2, z};
+    /** Слайдер: тканевый прямоугольник на стропах над головой. */
+    public static void slider(Mesh m) {
+        m.face(-5.4f, -18.4f, -2.6f, 5.4f, -18.4f, -2.6f, 5.4f, -17.6f, 2.8f, -5.4f, -17.6f, 2.8f, Paint.ACCENT);
+        for (int i = -1; i <= 1; i += 2) m.box(i * 5.4f, -18, 0.1f, 0.25f, 0.25f, 2.9f, Paint.DARK);
+    }
+
+    private static void panel(Mesh m, float a, float b, float t0, float t1, boolean upper, Paint paint) {
+        m.quad(wing(a, t0, upper), wing(b, t0, upper), wing(b, t1, upper), wing(a, t1, upper), paint);
+    }
+
+    /** Точка крыла: s по размаху 0..1, t по хорде от передней кромки. Возвращает {x, y, z, нормаль}. */
+    private static float[] wing(float s, float t, boolean upper) {
+        double angle = (s * 2 - 1) * HALF;
+        double inCell = s * CELLS - Math.floor(s * CELLS + 1e-4);
+        double puff = Math.sin(Math.PI * Math.max(0, inCell));
+        double thick = upper ? (3.2 + 2.6 * Math.sin(Math.PI * Math.min(1, t * 1.7)) * 0.9) * (1 - Math.pow(t, 2.2)) + 0.2 + puff * 1.5 * (1 - t * 0.7)
+                : -puff * 0.5 * (1 - t);
+        double r = ARC + thick;
+        // концы крыла чуть уже середины
+        float chord = 30 - 6 * (float) Math.pow(Math.abs(s * 2 - 1), 3);
+        float nx = (float) Math.sin(angle), ny = (float) -Math.cos(angle), k = upper ? 1 : -1;
+        float tilt = (float) (Math.cos(Math.PI * Math.max(0, inCell)) * -0.45);
+        return new float[]{(float) (r * Math.sin(angle)), (float) (-r * Math.cos(angle)), -14 + t * chord,
+                k * (nx + tilt * -ny), k * (ny + tilt * nx), upper ? (t - 0.3f) * 0.5f : 0};
     }
 }

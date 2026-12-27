@@ -22,7 +22,7 @@ public final class Network {
     private Network() {}
 
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(TacGear.ID, "main"), () -> "6", "6"::equals, "6"::equals);
+            new ResourceLocation(TacGear.ID, "main"), () -> "7", "7"::equals, "7"::equals);
 
     private record ToggleGoggles() {}
 
@@ -36,6 +36,25 @@ public final class Network {
     }
 
     /** Клик по слоту спины. Стак из пакета учитывается только в креативе. */
+    /** Клиент нажал клавишу парашюта. */
+    private record OpenChute() {}
+
+    public static void openChute() {
+        CHANNEL.sendToServer(new OpenChute());
+    }
+
+    private static void openChute(ServerPlayer player) {
+        if (player == null || !player.isAlive() || player.isSpectator()) return;
+        if (Abilities.deploy(player)) {
+            chute(player, true);
+            player.level().playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_ELYTRA,
+                    net.minecraft.sounds.SoundSource.PLAYERS, 1, 0.7f);
+        } else if (!Abilities.chuteOpen(player)) {
+            // сервер не согласен: клиент тоже складывает купол
+            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Chute(player.getId(), false));
+        }
+    }
+
     private record ClickBack(ItemStack creativeCarried) {}
 
     private record SyncBack(int entity, ItemStack bag) {}
@@ -74,6 +93,10 @@ public final class Network {
     }
 
     static void register() {
+        CHANNEL.registerMessage(9, OpenChute.class, (msg, buf) -> {}, buf -> new OpenChute(), (msg, context) -> {
+            context.get().enqueueWork(() -> openChute(context.get().getSender()));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(8, Chute.class, (msg, buf) -> {
             buf.writeVarInt(msg.entity());
             buf.writeBoolean(msg.open());

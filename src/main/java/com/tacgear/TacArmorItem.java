@@ -72,8 +72,8 @@ public class TacArmorItem extends ArmorItem {
         if (getType() == ArmorItem.Type.HELMET && Designs.hasLamp(set))
             lines.add(Component.translatable("tooltip.tacgear.lamp", Component.keybind("key.tacgear.lamp")));
         switch (set) {
-            case FIREFIGHTER, JUGGERNAUT, EOD, TANKER, CHEM_LAB, RAD_SUIT, PILOT, DIVER, PARATROOPER, COSMONAUT ->
-                    lines.add(Component.translatable("tooltip.tacgear.set." + set.id()));
+            case FIREFIGHTER, JUGGERNAUT, EOD, TANKER, CHEM_LAB, RAD_SUIT, PILOT, DIVER, PARATROOPER, VDV, COSMONAUT ->
+                    lines.add(Component.translatable("tooltip.tacgear.set." + set.id(), Component.keybind("key.tacgear.chute")));
             default -> { }
         }
         if (Abilities.isHeavy(set))
@@ -91,7 +91,8 @@ public class TacArmorItem extends ArmorItem {
                 if (slot == EquipmentSlot.HEAD) model.lamp = lampOn(stack);
                 if (slot == EquipmentSlot.HEAD) model.gear = com.tacgear.client.GoggleState.progress(entity);
                 if (slot == EquipmentSlot.CHEST) model.backpack = entity instanceof net.minecraft.world.entity.player.Player wearer
-                        && !Back.get(wearer).isEmpty();
+                        && set.chest != com.tacgear.core.ArmorSet.Chest.PARA
+                        && set.chest != com.tacgear.core.ArmorSet.Chest.FLIGHT && !Back.get(wearer).isEmpty();
                 model.far = entity.distanceToSqr(net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) > 576;
                 model.hot = com.tacgear.client.Thermal.active() && entity != net.minecraft.client.Minecraft.getInstance().player;
                 return model;
