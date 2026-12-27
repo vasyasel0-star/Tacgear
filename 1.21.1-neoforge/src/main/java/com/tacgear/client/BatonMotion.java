@@ -133,6 +133,7 @@ public final class BatonMotion {
 
     /** Размытый след за концом дубинки. */
     private static void trail(PoseStack pose, MultiBufferSource buffers, int right, State s, float t) {
+        if (Shaders.active()) return; // с шейдерами след был бы сплошной белой полосой
         VertexConsumer buffer = buffers.getBuffer(RenderType.entityTranslucent(WHITE));
         int steps = 9;
         float back = 0.16f / steps, fade = GearAnim.smooth((0.66f - t) / 0.16f);

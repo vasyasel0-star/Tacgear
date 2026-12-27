@@ -47,8 +47,13 @@ public final class PoliceRender {
             if (shield) {
                 MeshRender.emit(Geometry.get("police_shield", false, PoliceGear::shield), pose,
                         buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, overlay, 1, 1, 1, 1);
-                MeshRender.emit(Geometry.get("police_shield", true, PoliceGear::shield), pose,
-                        buffers.getBuffer(RenderType.entityTranslucent(TEXTURE)), light, overlay, 1, 1, 1, 1);
+                float[] glass = Geometry.get("police_shield", true, PoliceGear::shield);
+                if (Shaders.active())
+                    Shaders.emit("police", glass, pose,
+                            buffers.getBuffer(RenderType.entityCutoutNoCull(Shaders.glass("police"))), light, overlay);
+                else
+                    MeshRender.emit(glass, pose,
+                            buffers.getBuffer(RenderType.entityTranslucent(TEXTURE)), light, overlay, 1, 1, 1, 1);
             } else {
                 MeshRender.emit(Geometry.get("police_baton", false, PoliceGear::baton), pose,
                         buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, overlay, 1, 1, 1, 1);

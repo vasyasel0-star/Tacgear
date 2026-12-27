@@ -61,7 +61,8 @@ public class MeshArmorModel extends HumanoidModel<LivingEntity> {
         parts(pose, buffer, false, light, overlay, r, g, b, a);
         if (slot == EquipmentSlot.HEAD && Geometry.get(set.id() + ":head", true, m -> Designs.head(m, set)).length > 0) {
             VertexConsumer glass = Minecraft.getInstance().renderBuffers().bufferSource()
-                    .getBuffer(RenderType.entityTranslucent(texture));
+                    .getBuffer(Shaders.active() ? RenderType.entityCutoutNoCull(Shaders.glass(set.id()))
+                            : RenderType.entityTranslucent(texture));
             parts(pose, glass, true, light, overlay, r, g, b, a);
         }
         if (slot == EquipmentSlot.CHEST) flags(pose, light, overlay, r, g, b, a);
@@ -170,7 +171,8 @@ public class MeshArmorModel extends HumanoidModel<LivingEntity> {
         void emit(String name, Consumer<Mesh> design) {
             float[] data = Geometry.get(set.id() + ":" + name, glass, far, design);
             if (data.length == 0) return;
-            MeshRender.emit(data, pose, buffer, light, overlay, r, g, b, a);
+            if (glass && Shaders.active()) Shaders.emit(set.id(), data, pose, buffer, light, overlay);
+            else MeshRender.emit(data, pose, buffer, light, overlay, r, g, b, a);
         }
 
         void draw(ModelPart part, String name, Consumer<Mesh> design) {

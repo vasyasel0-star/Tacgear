@@ -152,6 +152,7 @@ public final class ThrowRender {
 
     /** Смазанный след за клинком во время взмаха. */
     static void trail(PoseStack pose, MultiBufferSource buffers, int right, boolean axe, int variant, float t) {
+        if (Shaders.active()) return; // с шейдерами след был бы сплошной белой полосой
         VertexConsumer buffer = buffers.getBuffer(RenderType.entityTranslucent(WHITE));
         int steps = 7;
         float back = 0.15f / steps;
