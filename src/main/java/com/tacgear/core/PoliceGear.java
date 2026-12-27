@@ -156,6 +156,12 @@ public final class PoliceGear {
 
     /** Купол и стропы без свободных концов: от первого лица широкие лямки лезли в кадр. */
     public static void canopy(Mesh m) {
+        cloth(m);
+        lines(m);
+    }
+
+    /** Только ткань купола: когда руки держат лямки, стропы рисует ChuteHands. */
+    public static void cloth(Mesh m) {
         for (int cell = 0; cell < CELLS; cell++) {
             Paint top = cell % 2 == 0 ? Paint.CAMO : Paint.ACCENT;
             for (int k = 0; k < 4; k++) {
@@ -174,12 +180,27 @@ public final class PoliceGear {
             for (int i = 0; i + 1 < CHORD.length; i++)
                 m.quad(wing(s, CHORD[i], false), wing(s, CHORD[i + 1], false), wing(s, CHORD[i + 1], true), wing(s, CHORD[i], true), Paint.ACCENT);
         }
+    }
+
+    private static final float[] ROWS = {0.08f, 0.45f, 0.85f};
+
+    /** Точки крепления строп на куполе с одной стороны (side -1 или 1), в пикселях модели. */
+    public static float[][] anchors(int side) {
+        java.util.List<float[]> out = new java.util.ArrayList<>();
+        for (int cell = 0; cell <= CELLS; cell++) {
+            float s = cell / (float) CELLS;
+            if ((s < 0.5f ? -1 : 1) != side) continue;
+            for (float row : ROWS) out.add(wing(s, row, false));
+        }
+        return out.toArray(new float[0][]);
+    }
+
+    private static void lines(Mesh m) {
         // стропы: по три ряда от нервюр к четырём свободным концам
         for (int cell = 0; cell <= CELLS; cell++) {
             float s = cell / (float) CELLS;
-            float[] rows = {0.08f, 0.45f, 0.85f};
-            for (int r = 0; r < rows.length; r++) {
-                float[] p = wing(s, rows[r], false);
+            for (int r = 0; r < ROWS.length; r++) {
+                float[] p = wing(s, ROWS[r], false);
                 float x = s < 0.5f ? -5 : 5, z = r == 0 ? -2 : 2.2f;
                 m.sweep(new float[][]{{p[0], p[1], p[2]}, {x, -18, z}, {x * 0.9f, -13, z}}, 0.085f, false, false, 3, Paint.VISOR);
             }

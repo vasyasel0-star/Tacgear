@@ -1,3 +1,7 @@
+# 1.10.2
+- First-person parachute: risers from the hands with lines running up to the canopy.
+- Smoother, higher resolution mod icon.
+
 # 1.10.1
 - Tomahawk and sapper shovel recipes now use logs: they no longer collide with the iron axe and sword.
 - First-person parachute: thick side straps hidden.

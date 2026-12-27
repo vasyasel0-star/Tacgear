@@ -50,7 +50,8 @@ public final class ChuteLayer {
             int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(at.x, at.y + 2, at.z));
             VertexConsumer out = buffers.getBuffer(type);
             boolean own = player == mc.player && mc.options.getCameraType().isFirstPerson();
-            MeshRender.emit(own ? Geometry.get("chute_fp", false, PoliceGear::canopy) : Geometry.get("chute", false, PoliceGear::chute),
+            MeshRender.emit(own ? (ChuteHands.holding(mc.player) ? Geometry.get("chute_fp_cloth", false, PoliceGear::cloth)
+                            : Geometry.get("chute_fp", false, PoliceGear::canopy)) : Geometry.get("chute", false, PoliceGear::chute),
                     pose, out, light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
             // от первого лица слайдер закрывал бы обзор
             if (player != mc.player || !mc.options.getCameraType().isFirstPerson())
