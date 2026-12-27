@@ -49,7 +49,7 @@ public final class Network {
 
     /** Окружающим: у этого игрока раскрылся или сложился парашют. */
     static void chute(ServerPlayer player, boolean open) {
-        PacketDistributor.sendToPlayersTrackingEntity(player, new Chute(player.getId(), open));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new Chute(player.getId(), open));
     }
 
     /** Клик по слоту спины. Стак из пакета учитывается только в креативе. */
