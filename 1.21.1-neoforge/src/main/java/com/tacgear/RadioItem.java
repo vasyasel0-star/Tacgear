@@ -34,7 +34,7 @@ public class RadioItem extends Item {
     }
 
     public static int channel(ItemStack stack) {
-        return stack.hasTag() ? Math.floorMod(stack.getTag().getInt("channel"), CHANNELS) : 0;
+        return com.tacgear.Tags.has(stack) ? Math.floorMod(com.tacgear.Tags.get(stack).getInt("channel"), CHANNELS) : 0;
     }
 
     private static boolean listens(Player player, int channel) {
@@ -66,7 +66,7 @@ public class RadioItem extends Item {
     }
 
     public static ListTag friends(ItemStack stack) {
-        return stack.hasTag() ? stack.getTag().getList("friends", Tag.TAG_STRING) : new ListTag();
+        return com.tacgear.Tags.has(stack) ? com.tacgear.Tags.get(stack).getList("friends", Tag.TAG_STRING) : new ListTag();
     }
 
     /** action: 0 канал вперёд, 1 канал назад, 2 передать свои координаты, 3 добавить или убрать игрока. */
@@ -74,13 +74,13 @@ public class RadioItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (!(stack.getItem() instanceof RadioItem radio)) return;
         if (action == 0 || action == 1) {
-            stack.getOrCreateTag().putInt("channel", Math.floorMod(channel(stack) + (action == 0 ? 1 : -1), CHANNELS));
+            com.tacgear.Tags.edit(stack, t -> t.putInt("channel", Math.floorMod(channel(stack) + (action == 0 ? 1 : -1), CHANNELS)));
         } else if (action == 2) {
             if (!player.getCooldowns().isOnCooldown(radio)) radio.send(player, stack, false);
         } else if (action == 3) {
             ListTag list = friends(stack);
             if (!list.remove(StringTag.valueOf(id)) && list.size() < 32) list.add(StringTag.valueOf(id));
-            stack.getOrCreateTag().put("friends", list);
+            com.tacgear.Tags.edit(stack, t -> t.put("friends", list));
         }
     }
 
@@ -105,7 +105,7 @@ public class RadioItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("message.tacgear.radio.channel", channel(stack) + 1).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.tacgear.radio").withStyle(ChatFormatting.DARK_GRAY));
     }

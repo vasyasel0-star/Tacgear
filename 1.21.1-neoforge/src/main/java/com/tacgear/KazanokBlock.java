@@ -153,4 +153,8 @@ public class KazanokBlock extends BaseEntityBlock {
             Containers.dropContents(level, pos, be.items);
         super.onRemove(state, level, pos, newState, moving);
     }
+    @Override
+    protected com.mojang.serialization.MapCodec<KazanokBlock> codec() {
+        return simpleCodec(properties -> new KazanokBlock());
+    }
 }

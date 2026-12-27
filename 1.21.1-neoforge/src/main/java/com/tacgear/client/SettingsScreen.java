@@ -53,10 +53,9 @@ final class SettingsScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-        renderBackground(g);
+        super.render(g, mouseX, mouseY, partial);
         g.drawCenteredString(font, title, width / 2, height / 6 - 12, 0xFFFFFF);
         g.drawCenteredString(font, Component.translatable("gui.tacgear.hint"), width / 2, height / 6 + 2, 0xA0A0A0);
-        super.render(g, mouseX, mouseY, partial);
     }
 
     @Override

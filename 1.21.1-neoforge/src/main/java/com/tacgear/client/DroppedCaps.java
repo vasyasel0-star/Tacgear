@@ -92,7 +92,7 @@ public final class DroppedCaps {
         Vec3 camera = event.getCamera().getPosition();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         for (Cap c : CAPS) {
-            Vec3 at = c.old.add(c.at.subtract(c.old).scale(event.getPartialTick()));
+            Vec3 at = c.old.add(c.at.subtract(c.old).scale(event.getPartialTick().getGameTimeDeltaPartialTick(false)));
             pose.pushPose();
             pose.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
             pose.mulPose(Axis.YP.rotationDegrees(c.yaw));

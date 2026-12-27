@@ -143,7 +143,7 @@ public class LighterItem extends Item {
         if (!level.isClientSide) {
             if (target instanceof Creeper c) c.ignite();
             else {
-                target.setSecondsOnFire(5);
+                target.igniteForSeconds(5);
                 target.setLastHurtByMob(player);
             }
         }

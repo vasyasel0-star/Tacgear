@@ -35,7 +35,7 @@ public final class GoggleState {
             return 0;
         }
         ItemStack head = e.getItemBySlot(EquipmentSlot.HEAD);
-        boolean down = head.hasTag() && head.getTag().getBoolean(TacArmorItem.GOGGLES_TAG);
+        boolean down = com.tacgear.Tags.has(head) && com.tacgear.Tags.get(head).getBoolean(TacArmorItem.GOGGLES_TAG);
         State state = STATES.computeIfAbsent(e, k -> new State(down));
         if (state.down != down) {
             state.down = down;

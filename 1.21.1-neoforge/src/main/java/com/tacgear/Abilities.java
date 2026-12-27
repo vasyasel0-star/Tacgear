@@ -14,7 +14,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.event.entity.living.LivingHurtEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -116,7 +116,7 @@ public final class Abilities {
 
     /** Пули TaCZ: каждая часть брони защищает сама, бронежилет и каска не дают умереть с одной пули. */
     @SubscribeEvent
-    public static void bullet(LivingHurtEvent event) {
+    public static void bullet(LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof Player p)) return;
         var type = event.getSource().typeHolder().unwrapKey().orElse(null);
         if (type == null || !type.location().getNamespace().equals("tacz")
@@ -137,7 +137,7 @@ public final class Abilities {
 
     /** Доля урона, которую комплект пропускает. */
     @SubscribeEvent
-    public static void hurt(LivingHurtEvent event) {
+    public static void hurt(LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof Player p)) return;
         ArmorSet set = fullSet(p);
         if (set == null) return;
@@ -158,8 +158,8 @@ public final class Abilities {
     public static void effect(MobEffectEvent.Applicable event) {
         if (!(event.getEntity() instanceof Player p)) return;
         ArmorSet set = fullSet(p);
-        MobEffect e = event.getEffectInstance().getEffect();
+        var e = event.getEffectInstance().getEffect();
         if (set == ArmorSet.CHEM_LAB && e == MobEffects.POISON || set == ArmorSet.RAD_SUIT && e == MobEffects.WITHER)
-            event.setResult(Event.Result.DENY);
+            event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
     }
 }

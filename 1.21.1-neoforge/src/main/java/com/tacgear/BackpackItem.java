@@ -1,5 +1,6 @@
 package com.tacgear;
 
+import net.minecraft.world.item.Item;
 import com.tacgear.core.ArmorSet;
 import java.util.List;
 import java.util.Optional;
@@ -35,7 +36,7 @@ public class BackpackItem extends BlockItem {
     }
 
     public static String camo(ItemStack stack) {
-        String id = stack.hasTag() ? stack.getTag().getString("Style") : "";
+        String id = com.tacgear.Tags.has(stack) ? com.tacgear.Tags.get(stack).getString("Style") : "";
         return isCamo(id) ? id : "forest";
     }
 
@@ -45,12 +46,12 @@ public class BackpackItem extends BlockItem {
     }
 
     public static int shape(ItemStack stack) {
-        return stack.hasTag() ? Math.floorMod(stack.getTag().getInt("Shape"), SHAPES) : 0;
+        return com.tacgear.Tags.has(stack) ? Math.floorMod(com.tacgear.Tags.get(stack).getInt("Shape"), SHAPES) : 0;
     }
 
     public static void setStyle(ItemStack stack, String camo, int shape) {
-        stack.getOrCreateTag().putString("Style", camo);
-        stack.getOrCreateTag().putInt("Shape", shape);
+        com.tacgear.Tags.edit(stack, t -> t.putString("Style", camo));
+        com.tacgear.Tags.edit(stack, t -> t.putInt("Shape", shape));
     }
 
     @Override
@@ -97,7 +98,7 @@ public class BackpackItem extends BlockItem {
     @Override
     public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
         NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);
-        if (stack.hasTag()) ContainerHelper.loadAllItems(stack.getTag(), items);
+        stack.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.EMPTY).copyInto(items);
         return items.stream().allMatch(ItemStack::isEmpty) ? Optional.empty() : Optional.of(new BagTooltip(items));
     }
 
@@ -107,7 +108,7 @@ public class BackpackItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("item.tacgear." + camo(stack) + "_chestplate"));
         lines.add(Component.translatable("tooltip.tacgear.backpack"));
     }

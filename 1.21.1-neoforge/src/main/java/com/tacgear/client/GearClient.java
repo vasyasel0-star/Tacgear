@@ -108,8 +108,8 @@ public final class GearClient {
     /** Колёсико меняет увеличение, пока смотрим в бинокль. */
     @SubscribeEvent
     public static void scroll(InputEvent.MouseScrollingEvent event) {
-        if (!looking() || event.getScrollDelta() == 0) return;
-        zoom = Mth.clamp(zoom + (event.getScrollDelta() > 0 ? 1 : -1), 0, ZOOM_FOV.length - 1);
+        if (!looking() || event.getScrollDeltaY() == 0) return;
+        zoom = Mth.clamp(zoom + (event.getScrollDeltaY() > 0 ? 1 : -1), 0, ZOOM_FOV.length - 1);
         event.setCanceled(true);
     }
 

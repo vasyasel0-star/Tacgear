@@ -27,7 +27,7 @@ public class MedkitItem extends Item {
     }
 
     @Override
-    public int getUseDuration(ItemStack stack) { return USE_TICKS; }
+    public int getUseDuration(ItemStack stack, net.minecraft.world.entity.LivingEntity user) { return USE_TICKS; }
 
     @Override
     public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.NONE; }

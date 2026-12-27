@@ -142,7 +142,7 @@ public final class ClientEvents {
         if (mc.player == null || mc.options.hideGui || !mc.options.getCameraType().isFirstPerson()) return;
         GuiGraphics g = event.getGuiGraphics();
         int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
-        GearClient.overlay(g, w, h, event.getPartialTick());
+        GearClient.overlay(g, w, h, event.getPartialTick().getGameTimeDeltaPartialTick(false));
         Breathing.overlay(g, w, h);
         if (mc.player.isUsingItem() && mc.player.getUseItem().getItem() instanceof com.tacgear.MedkitItem) {
             int done = 80 * (com.tacgear.MedkitItem.USE_TICKS - mc.player.getUseItemRemainingTicks()) / com.tacgear.MedkitItem.USE_TICKS;

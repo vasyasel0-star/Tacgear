@@ -24,18 +24,18 @@ public class ParachuteItem extends Item {
     }
 
     public static String style(ItemStack stack) {
-        String id = stack.hasTag() ? stack.getTag().getString("Style") : "";
+        String id = com.tacgear.Tags.has(stack) ? com.tacgear.Tags.get(stack).getString("Style") : "";
         return STYLES.contains(id) ? id : GREY;
     }
 
     public static ItemStack styled(Item item, String style) {
         ItemStack stack = new ItemStack(item);
-        stack.getOrCreateTag().putString("Style", style);
+        com.tacgear.Tags.edit(stack, t -> t.putString("Style", style));
         return stack;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
         String style = style(stack);
         lines.add(Component.translatable(style.equals(GREY) ? "gui.tacgear.chute_grey" : "item.tacgear." + style + "_chestplate"));
         lines.add(Component.translatable("tooltip.tacgear.parachute", Component.keybind("key.tacgear.chute")));

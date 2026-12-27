@@ -121,4 +121,8 @@ public class TentBlock extends BaseEntityBlock {
                     p.setRespawnPosition(Level.OVERWORLD, null, 0, false, false);
         super.onRemove(state, level, pos, newState, moving);
     }
+    @Override
+    protected com.mojang.serialization.MapCodec<TentBlock> codec() {
+        return simpleCodec(properties -> new TentBlock());
+    }
 }

@@ -33,7 +33,7 @@ public final class ChuteLayer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         Vec3 camera = event.getCamera().getPosition();
-        float partial = event.getPartialTick();
+        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         for (Player player : mc.level.players()) {
             if (player.isInvisible() || !Abilities.chuteOpen(player)) continue;

@@ -65,7 +65,7 @@ public final class RadioScreen extends Screen {
             onClose();
             return;
         }
-        String now = String.valueOf(radio().getTag());
+        String now = String.valueOf(com.tacgear.Tags.get(radio()));
         if (!now.equals(shown)) {
             shown = now;
             rebuildWidgets();
@@ -74,13 +74,12 @@ public final class RadioScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-        renderBackground(g);
+        super.render(g, mouseX, mouseY, partial);
         int x = width / 2, y = height / 2 - 90;
         g.drawCenteredString(font, title, x, y, 0xFFFFFF);
         g.drawCenteredString(font, Component.translatable("message.tacgear.radio.channel", RadioItem.channel(radio()) + 1),
                 x, y + 26, 0x9CFF9C);
         g.drawCenteredString(font, Component.translatable("screen.tacgear.radio.friends"), x, y + 76, 0xAAAAAA);
-        super.render(g, mouseX, mouseY, partial);
     }
 
     @Override

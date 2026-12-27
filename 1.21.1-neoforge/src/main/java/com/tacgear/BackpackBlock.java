@@ -113,4 +113,8 @@ public class BackpackBlock extends BaseEntityBlock {
             BackpackItem.setStyle(stack, BackpackItem.camo(be.bag()), BackpackItem.shape(be.bag()));
         return stack;
     }
+    @Override
+    protected com.mojang.serialization.MapCodec<BackpackBlock> codec() {
+        return simpleCodec(properties -> new BackpackBlock());
+    }
 }

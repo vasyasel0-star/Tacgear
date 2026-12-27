@@ -70,14 +70,14 @@ final class Hands {
                 .<AbstractClientPlayer>getRenderer(player);
         PlayerModel<AbstractClientPlayer> model = renderer.getModel();
         boolean right = side < 0; // side как в Designs.arm: -1 правая, 1 левая
-        boolean slim = player.getModelName().equals("slim");
+        boolean slim = player.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM;
         float center = side * (slim ? 0.5f : 1);
         pose.pushPose();
         pose.translate(hand.x, hand.y, hand.z);
         pose.mulPose(basis(dir, back));
         pose.scale(thick, thick * length, thick); // предплечье длиннее, чтобы конец руки не попадал в кадр
         pose.translate(-center / 16f, -(10 - 2.1f / length) / 16f, 0); // кисть выступает за hand одинаково
-        VertexConsumer skin = buffers.getBuffer(RenderType.entityTranslucent(player.getSkinTextureLocation()));
+        VertexConsumer skin = buffers.getBuffer(RenderType.entityTranslucent(player.getSkin().texture()));
         part(right ? model.rightArm : model.leftArm, pose, skin, light);
         part(right ? model.rightSleeve : model.leftSleeve, pose, skin, light);
         if (player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof TacArmorItem item) {
@@ -97,10 +97,10 @@ final class Hands {
     static void bentArm(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, int side,
                         ArmRig rig) {
         boolean right = side < 0;
-        boolean slim = player.getModelName().equals("slim");
+        boolean slim = player.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM;
         float center = side * (slim ? 0.5f : 1);
         int width = slim ? 3 : 4;
-        VertexConsumer skin = buffers.getBuffer(RenderType.entityTranslucent(player.getSkinTextureLocation()));
+        VertexConsumer skin = buffers.getBuffer(RenderType.entityTranslucent(player.getSkin().texture()));
         skinBox(pose, skin, light, rig, width, right ? 40 : 32, right ? 16 : 48, 0);
         skinBox(pose, skin, light, rig, width, right ? 40 : 48, right ? 32 : 48, 0.25f); // рукав
         if (player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof TacArmorItem item) {

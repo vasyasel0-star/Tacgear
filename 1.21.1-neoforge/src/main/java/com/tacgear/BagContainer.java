@@ -14,7 +14,7 @@ final class BagContainer extends SimpleContainer {
         super(27);
         this.bag = bag;
         NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);
-        if (bag.hasTag()) ContainerHelper.loadAllItems(bag.getTag(), items);
+        bag.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.EMPTY).copyInto(items);
         for (int i = 0; i < 27; i++) setItem(i, items.get(i));
         loading = false;
     }
@@ -25,6 +25,6 @@ final class BagContainer extends SimpleContainer {
         if (loading) return;
         NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);
         for (int i = 0; i < 27; i++) items.set(i, getItem(i));
-        ContainerHelper.saveAllItems(bag.getOrCreateTag(), items);
+        bag.set(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(items));
     }
 }

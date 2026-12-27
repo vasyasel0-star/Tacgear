@@ -19,7 +19,7 @@ public class BinocularItem extends Item {
     }
 
     @Override
-    public int getUseDuration(ItemStack stack) { return 72000; }
+    public int getUseDuration(ItemStack stack, net.minecraft.world.entity.LivingEntity user) { return 72000; }
 
     @Override
     public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.SPYGLASS; }

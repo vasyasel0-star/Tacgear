@@ -1,5 +1,6 @@
 package com.tacgear;
 
+import net.minecraft.world.item.Item;
 import com.tacgear.client.MeshArmorModel;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -49,7 +50,7 @@ public class TacArmorItem extends ArmorItem {
 
     public static boolean lampOn(ItemStack stack) {
         return stack.getItem() instanceof TacArmorItem item && item.getType() == ArmorItem.Type.HELMET
-                && Designs.hasLamp(item.set) && stack.hasTag() && stack.getTag().getBoolean(LAMP_TAG);
+                && Designs.hasLamp(item.set) && com.tacgear.Tags.has(stack) && com.tacgear.Tags.get(stack).getBoolean(LAMP_TAG);
     }
 
     public TacArmorItem(ArmorSet set, ArmorItem.Type type) {
@@ -63,7 +64,7 @@ public class TacArmorItem extends ArmorItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
         if (getType() == ArmorItem.Type.HELMET && Designs.hasThermal(set))
             lines.add(Component.translatable("tooltip.tacgear.thermal", Component.keybind("key.tacgear.goggles")));
         if (getType() == ArmorItem.Type.HELMET && Designs.hasLamp(set))

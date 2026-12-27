@@ -71,7 +71,7 @@ public final class Network {
         if (player == null || !player.isAlive() || player.isSpectator()) return;
         if (Abilities.deploy(player)) {
             chute(player, true);
-            player.level().playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_ELYTRA,
+            player.level().playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_ELYTRA.value(),
                     net.minecraft.sounds.SoundSource.PLAYERS, 1, 0.7f);
         } else if (!Abilities.chuteOpen(player)) {
             // сервер не согласен: клиент тоже складывает купол
@@ -207,8 +207,8 @@ public final class Network {
         if (player == null) return;
         ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
         if (!(head.getItem() instanceof TacArmorItem item) || !Designs.hasLamp(item.set)) return;
-        boolean on = !head.getOrCreateTag().getBoolean(TacArmorItem.LAMP_TAG);
-        head.getOrCreateTag().putBoolean(TacArmorItem.LAMP_TAG, on);
+        boolean on = !com.tacgear.Tags.get(head).getBoolean(TacArmorItem.LAMP_TAG);
+        com.tacgear.Tags.edit(head, t -> t.putBoolean(TacArmorItem.LAMP_TAG, on));
         player.level().playSound(null, player.blockPosition(), SoundEvents.LEVER_CLICK, SoundSource.PLAYERS, 0.5f, on ? 1.6f : 1.2f);
     }
 
@@ -266,9 +266,9 @@ public final class Network {
         if (player == null) return;
         ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
         if (!(head.getItem() instanceof TacArmorItem item) || !Designs.hasThermal(item.set)) return;
-        boolean down = !head.getOrCreateTag().getBoolean(TacArmorItem.GOGGLES_TAG);
-        head.getOrCreateTag().putBoolean(TacArmorItem.GOGGLES_TAG, down);
+        boolean down = !com.tacgear.Tags.get(head).getBoolean(TacArmorItem.GOGGLES_TAG);
+        com.tacgear.Tags.edit(head, t -> t.putBoolean(TacArmorItem.GOGGLES_TAG, down));
         player.level().playSound(null, player.blockPosition(),
-                down ? SoundEvents.ARMOR_EQUIP_IRON : SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 0.8f, 1.6f);
+                down ? SoundEvents.ARMOR_EQUIP_IRON.value() : SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.PLAYERS, 0.8f, 1.6f);
     }
 }
