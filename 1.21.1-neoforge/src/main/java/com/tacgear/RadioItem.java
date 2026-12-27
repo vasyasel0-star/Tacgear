@@ -6,8 +6,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.DistExecutor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -53,8 +51,7 @@ public class RadioItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         // ПКМ открывает меню, Shift+ПКМ отмечает точку, на которую смотрим
         if (!player.isShiftKeyDown()) {
-            if (level.isClientSide) DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                    () -> () -> com.tacgear.client.RadioScreen.open(hand));
+            if (level.isClientSide) com.tacgear.client.RadioScreen.open(hand);
             return InteractionResultHolder.success(stack);
         }
         if (!level.isClientSide) send((ServerPlayer) player, stack, true);

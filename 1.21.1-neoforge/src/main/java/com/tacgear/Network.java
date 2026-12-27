@@ -2,45 +2,69 @@ package com.tacgear;
 
 import com.tacgear.core.Designs;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.simple.SimpleChannel;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.DistExecutor;
-import net.minecraftforge.network.PacketDistributor;
 
-import java.util.Optional;
 
 public final class Network {
     private Network() {}
 
-    private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            ResourceLocation.fromNamespaceAndPath(TacGear.ID, "main"), () -> "8", "8"::equals, "8"::equals);
+    private record ToggleGoggles() implements CustomPacketPayload {
+        static final Type<ToggleGoggles> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(TacGear.ID, "toggle_goggles"));
+        static final StreamCodec<RegistryFriendlyByteBuf, ToggleGoggles> CODEC = StreamCodec.of(
+                (buf, m) -> {  }, buf -> new ToggleGoggles());
 
-    private record ToggleGoggles() {}
+        @Override
+        public Type<ToggleGoggles> type() { return TYPE; }
+    }
 
-    private record ToggleLamp() {}
+    private record ToggleLamp() implements CustomPacketPayload {
+        static final Type<ToggleLamp> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(TacGear.ID, "toggle_lamp"));
+        static final StreamCodec<RegistryFriendlyByteBuf, ToggleLamp> CODEC = StreamCodec.of(
+                (buf, m) -> {  }, buf -> new ToggleLamp());
 
-    private record Chute(int entity, boolean open) {}
+        @Override
+        public Type<ToggleLamp> type() { return TYPE; }
+    }
+
+    private record Chute(int entity, boolean open) implements CustomPacketPayload {
+        static final Type<Chute> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(TacGear.ID, "chute"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Chute> CODEC = StreamCodec.of(
+                (buf, m) -> { buf.writeVarInt(m.entity()); buf.writeBoolean(m.open()); }, buf -> new Chute(buf.readVarInt(), buf.readBoolean()));
+
+        @Override
+        public Type<Chute> type() { return TYPE; }
+    }
 
     /** Окружающим: у этого игрока раскрылся или сложился парашют. */
     static void chute(ServerPlayer player, boolean open) {
-        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> player), new Chute(player.getId(), open));
+        PacketDistributor.sendToPlayersTrackingEntity(player, new Chute(player.getId(), open));
     }
 
     /** Клик по слоту спины. Стак из пакета учитывается только в креативе. */
     /** Клиент нажал клавишу парашюта. */
-    private record OpenChute() {}
+    private record OpenChute() implements CustomPacketPayload {
+        static final Type<OpenChute> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(TacGear.ID, "open_chute"));
+        static final StreamCodec<RegistryFriendlyByteBuf, OpenChute> CODEC = StreamCodec.of(
+                (buf, m) -> {  }, buf -> new OpenChute());
+
+        @Override
+        public Type<OpenChute> type() { return TYPE; }
+    }
 
     public static void openChute() {
-        CHANNEL.sendToServer(new OpenChute());
+        PacketDistributor.sendToServer(new OpenChute());
     }
 
     private static void openChute(ServerPlayer player) {
@@ -51,29 +75,71 @@ public final class Network {
                     net.minecraft.sounds.SoundSource.PLAYERS, 1, 0.7f);
         } else if (!Abilities.chuteOpen(player)) {
             // сервер не согласен: клиент тоже складывает купол
-            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Chute(player.getId(), false));
+            PacketDistributor.sendToPlayer(player, new Chute(player.getId(), false));
         }
     }
 
-    private record ClickBack(ItemStack creativeCarried) {}
+    private record ClickBack(ItemStack creativeCarried) implements CustomPacketPayload {
+        static final Type<ClickBack> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(TacGear.ID, "click_back"));
+        static final StreamCodec<RegistryFriendlyByteBuf, ClickBack> CODEC = StreamCodec.of(
+                (buf, m) -> { ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, m.creativeCarried()); }, buf -> new ClickBack(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf)));
 
-    private record SyncBack(int entity, ItemStack bag) {}
+        @Override
+        public Type<ClickBack> type() { return TYPE; }
+    }
 
-    private record SetStyle(int slot, String camo, int shape) {}
+    private record SyncBack(int entity, ItemStack bag) implements CustomPacketPayload {
+        static final Type<SyncBack> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(TacGear.ID, "sync_back"));
+        static final StreamCodec<RegistryFriendlyByteBuf, SyncBack> CODEC = StreamCodec.of(
+                (buf, m) -> { buf.writeVarInt(m.entity()); ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, m.bag()); }, buf -> new SyncBack(buf.readVarInt(), ItemStack.OPTIONAL_STREAM_CODEC.decode(buf)));
 
-    private record Radio(boolean offhand, int action, String id) {}
+        @Override
+        public Type<SyncBack> type() { return TYPE; }
+    }
+
+    private record SetStyle(int slot, String camo, int shape) implements CustomPacketPayload {
+        static final Type<SetStyle> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(TacGear.ID, "set_style"));
+        static final StreamCodec<RegistryFriendlyByteBuf, SetStyle> CODEC = StreamCodec.of(
+                (buf, m) -> { buf.writeVarInt(m.slot()); buf.writeUtf(m.camo(), 64); buf.writeVarInt(m.shape()); }, buf -> new SetStyle(buf.readVarInt(), buf.readUtf(64), buf.readVarInt()));
+
+        @Override
+        public Type<SetStyle> type() { return TYPE; }
+    }
+
+    private record Radio(boolean offhand, int action, String id) implements CustomPacketPayload {
+        static final Type<Radio> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(TacGear.ID, "radio"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Radio> CODEC = StreamCodec.of(
+                (buf, m) -> { buf.writeBoolean(m.offhand()); buf.writeVarInt(m.action()); buf.writeUtf(m.id(), 40); }, buf -> new Radio(buf.readBoolean(), buf.readVarInt(), buf.readUtf(40)));
+
+        @Override
+        public Type<Radio> type() { return TYPE; }
+    }
 
     public static void radio(boolean offhand, int action, String id) {
-        CHANNEL.sendToServer(new Radio(offhand, action, id));
+        PacketDistributor.sendToServer(new Radio(offhand, action, id));
     }
 
     /** Клиент: 0 опустил, 1 целится, 2 метнул. */
-    private record ThrowAction(int action) {}
+    private record ThrowAction(int action) implements CustomPacketPayload {
+        static final Type<ThrowAction> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(TacGear.ID, "throw_action"));
+        static final StreamCodec<RegistryFriendlyByteBuf, ThrowAction> CODEC = StreamCodec.of(
+                (buf, m) -> { buf.writeVarInt(m.action()); }, buf -> new ThrowAction(buf.readVarInt()));
 
-    private record ThrowPose(int entity, int action) {}
+        @Override
+        public Type<ThrowAction> type() { return TYPE; }
+    }
+
+    private record ThrowPose(int entity, int action) implements CustomPacketPayload {
+        static final Type<ThrowPose> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(TacGear.ID, "throw_pose"));
+        static final StreamCodec<RegistryFriendlyByteBuf, ThrowPose> CODEC = StreamCodec.of(
+                (buf, m) -> { buf.writeVarInt(m.entity()); buf.writeVarInt(m.action()); }, buf -> new ThrowPose(buf.readVarInt(), buf.readVarInt()));
+
+        @Override
+        public Type<ThrowPose> type() { return TYPE; }
+    }
 
     public static void throwAction(int action) {
-        CHANNEL.sendToServer(new ThrowAction(action));
+        PacketDistributor.sendToServer(new ThrowAction(action));
     }
 
     private static void throwing(ServerPlayer player, int action) {
@@ -89,14 +155,21 @@ public final class Network {
             player.getCooldowns().addCooldown(item, 6);
             if (!player.getAbilities().instabuild) stack.shrink(1);
         }
-        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> player), new ThrowPose(player.getId(), action));
+        PacketDistributor.sendToPlayersTrackingEntity(player, new ThrowPose(player.getId(), action));
     }
 
     /** Клиент: выдернуть воткнутый нож или топор. */
-    private record PickWeapon(int entity) {}
+    private record PickWeapon(int entity) implements CustomPacketPayload {
+        static final Type<PickWeapon> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(TacGear.ID, "pick_weapon"));
+        static final StreamCodec<RegistryFriendlyByteBuf, PickWeapon> CODEC = StreamCodec.of(
+                (buf, m) -> { buf.writeVarInt(m.entity()); }, buf -> new PickWeapon(buf.readVarInt()));
+
+        @Override
+        public Type<PickWeapon> type() { return TYPE; }
+    }
 
     public static void pickWeapon(int entity) {
-        CHANNEL.sendToServer(new PickWeapon(entity));
+        PacketDistributor.sendToServer(new PickWeapon(entity));
     }
 
     private static void pick(ServerPlayer player, int id) {
@@ -105,86 +178,29 @@ public final class Network {
                 && weapon.distanceToSqr(player.getEyePosition()) < 36) weapon.playerTouch(player);
     }
 
-    static void register() {
-        CHANNEL.registerMessage(10, PickWeapon.class, (msg, buf) -> buf.writeVarInt(msg.entity()),
-                buf -> new PickWeapon(buf.readVarInt()), (msg, context) -> {
-            context.get().enqueueWork(() -> pick(context.get().getSender(), msg.entity()));
-            context.get().setPacketHandled(true);
-        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        CHANNEL.registerMessage(9, OpenChute.class, (msg, buf) -> {}, buf -> new OpenChute(), (msg, context) -> {
-            context.get().enqueueWork(() -> openChute(context.get().getSender()));
-            context.get().setPacketHandled(true);
-        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        CHANNEL.registerMessage(8, Chute.class, (msg, buf) -> {
-            buf.writeVarInt(msg.entity());
-            buf.writeBoolean(msg.open());
-        }, buf -> new Chute(buf.readVarInt(), buf.readBoolean()), (msg, context) -> {
-            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                    () -> () -> com.tacgear.client.BackSlot.chute(msg.entity(), msg.open())));
-            context.get().setPacketHandled(true);
-        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-        CHANNEL.registerMessage(6, ThrowAction.class, (msg, buf) -> buf.writeVarInt(msg.action()),
-                buf -> new ThrowAction(buf.readVarInt()), (msg, context) -> {
-            context.get().enqueueWork(() -> throwing(context.get().getSender(), msg.action()));
-            context.get().setPacketHandled(true);
-        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        CHANNEL.registerMessage(7, ThrowPose.class, (msg, buf) -> {
-            buf.writeVarInt(msg.entity());
-            buf.writeVarInt(msg.action());
-        }, buf -> new ThrowPose(buf.readVarInt(), buf.readVarInt()), (msg, context) -> {
-            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                    () -> () -> com.tacgear.client.ThrowClient.receive(msg.entity(), msg.action())));
-            context.get().setPacketHandled(true);
-        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-        CHANNEL.registerMessage(5, Radio.class, (msg, buf) -> {
-            buf.writeBoolean(msg.offhand());
-            buf.writeVarInt(msg.action());
-            buf.writeUtf(msg.id(), 40);
-        }, buf -> new Radio(buf.readBoolean(), buf.readVarInt(), buf.readUtf(40)), (msg, context) -> {
-            context.get().enqueueWork(() -> {
-                ServerPlayer player = context.get().getSender();
-                if (player != null) RadioItem.action(player, msg.offhand() ? net.minecraft.world.InteractionHand.OFF_HAND
-                        : net.minecraft.world.InteractionHand.MAIN_HAND, msg.action(), msg.id());
-            });
-            context.get().setPacketHandled(true);
-        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        CHANNEL.registerMessage(4, ToggleLamp.class, (msg, buf) -> {}, buf -> new ToggleLamp(), (msg, context) -> {
-            context.get().enqueueWork(() -> lamp(context.get().getSender()));
-            context.get().setPacketHandled(true);
-        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        CHANNEL.registerMessage(2, ClickBack.class, (msg, buf) -> buf.writeItem(msg.creativeCarried()),
-                buf -> new ClickBack(buf.readItem()), (msg, context) -> {
-            context.get().enqueueWork(() -> clickBack(context.get().getSender(), msg));
-            context.get().setPacketHandled(true);
-        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        CHANNEL.registerMessage(3, SyncBack.class, (msg, buf) -> {
-            buf.writeVarInt(msg.entity());
-            buf.writeItem(msg.bag());
-        }, buf -> new SyncBack(buf.readVarInt(), buf.readItem()), (msg, context) -> {
-            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                    () -> () -> com.tacgear.client.BackSlot.receive(msg.entity(), msg.bag())));
-            context.get().setPacketHandled(true);
-        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-        CHANNEL.registerMessage(1, SetStyle.class, (msg, buf) -> {
-            buf.writeVarInt(msg.slot());
-            buf.writeUtf(msg.camo(), 64);
-            buf.writeVarInt(msg.shape());
-        }, buf -> new SetStyle(buf.readVarInt(), buf.readUtf(64), buf.readVarInt()), (msg, context) -> {
-            context.get().enqueueWork(() -> style(context.get().getSender(), msg));
-            context.get().setPacketHandled(true);
-        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        CHANNEL.registerMessage(0, ToggleGoggles.class, (msg, buf) -> {}, buf -> new ToggleGoggles(), (msg, context) -> {
-            context.get().enqueueWork(() -> toggle(context.get().getSender()));
-            context.get().setPacketHandled(true);
-        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    static void register(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar r = event.registrar("8");
+        r.playToServer(PickWeapon.TYPE, PickWeapon.CODEC, (msg, ctx) -> ctx.enqueueWork(() -> pick((ServerPlayer) ctx.player(), msg.entity())));
+        r.playToServer(OpenChute.TYPE, OpenChute.CODEC, (msg, ctx) -> ctx.enqueueWork(() -> openChute((ServerPlayer) ctx.player())));
+        r.playToClient(Chute.TYPE, Chute.CODEC, (msg, ctx) -> ctx.enqueueWork(() -> com.tacgear.client.BackSlot.chute(msg.entity(), msg.open())));
+        r.playToServer(ThrowAction.TYPE, ThrowAction.CODEC, (msg, ctx) -> ctx.enqueueWork(() -> throwing((ServerPlayer) ctx.player(), msg.action())));
+        r.playToClient(ThrowPose.TYPE, ThrowPose.CODEC, (msg, ctx) -> ctx.enqueueWork(() -> com.tacgear.client.ThrowClient.receive(msg.entity(), msg.action())));
+        r.playToServer(Radio.TYPE, Radio.CODEC, (msg, ctx) -> ctx.enqueueWork(() -> RadioItem.action((ServerPlayer) ctx.player(),
+                msg.offhand() ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND,
+                msg.action(), msg.id())));
+        r.playToServer(ToggleLamp.TYPE, ToggleLamp.CODEC, (msg, ctx) -> ctx.enqueueWork(() -> lamp((ServerPlayer) ctx.player())));
+        r.playToServer(ClickBack.TYPE, ClickBack.CODEC, (msg, ctx) -> ctx.enqueueWork(() -> clickBack((ServerPlayer) ctx.player(), msg)));
+        r.playToClient(SyncBack.TYPE, SyncBack.CODEC, (msg, ctx) -> ctx.enqueueWork(() -> com.tacgear.client.BackSlot.receive(msg.entity(), msg.bag())));
+        r.playToServer(SetStyle.TYPE, SetStyle.CODEC, (msg, ctx) -> ctx.enqueueWork(() -> style((ServerPlayer) ctx.player(), msg)));
+        r.playToServer(ToggleGoggles.TYPE, ToggleGoggles.CODEC, (msg, ctx) -> ctx.enqueueWork(() -> toggle((ServerPlayer) ctx.player())));
     }
 
     public static void toggleGoggles() {
-        CHANNEL.sendToServer(new ToggleGoggles());
+        PacketDistributor.sendToServer(new ToggleGoggles());
     }
 
     public static void toggleLamp() {
-        CHANNEL.sendToServer(new ToggleLamp());
+        PacketDistributor.sendToServer(new ToggleLamp());
     }
 
     private static void lamp(ServerPlayer player) {
@@ -197,11 +213,11 @@ public final class Network {
     }
 
     public static void setStyle(int slot, String camo, int shape) {
-        CHANNEL.sendToServer(new SetStyle(slot, camo, shape));
+        PacketDistributor.sendToServer(new SetStyle(slot, camo, shape));
     }
 
     public static void clickBack(ItemStack creativeCarried) {
-        CHANNEL.sendToServer(new ClickBack(creativeCarried));
+        PacketDistributor.sendToServer(new ClickBack(creativeCarried));
     }
 
     private static void clickBack(ServerPlayer player, ClickBack msg) {
@@ -222,12 +238,11 @@ public final class Network {
     /** Себе — с содержимым, окружающим — только внешний вид. */
     static void syncBack(ServerPlayer player) {
         sendBack(player, player);
-        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> player), new SyncBack(player.getId(), look(player)));
+        PacketDistributor.sendToPlayersTrackingEntity(player, new SyncBack(player.getId(), look(player)));
     }
 
     static void sendBack(ServerPlayer to, ServerPlayer owner) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> to),
-                new SyncBack(owner.getId(), to == owner ? Back.get(owner) : look(owner)));
+        PacketDistributor.sendToPlayer(to, new SyncBack(owner.getId(), to == owner ? Back.get(owner) : look(owner)));
     }
 
     private static ItemStack look(ServerPlayer player) {

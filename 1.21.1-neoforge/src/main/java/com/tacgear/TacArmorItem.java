@@ -1,13 +1,9 @@
 package com.tacgear;
 
-import com.google.common.collect.ImmutableMultimap;
-import com.google.common.collect.Multimap;
 import com.tacgear.client.MeshArmorModel;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import java.nio.charset.StandardCharsets;
-import java.util.UUID;
 import com.tacgear.core.ArmorSet;
 import com.tacgear.core.Designs;
 import net.minecraft.client.model.HumanoidModel;
@@ -20,7 +16,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.common.ForgeMod;
+import net.neoforged.neoforge.common.NeoForgeMod;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -35,19 +34,17 @@ public class TacArmorItem extends ArmorItem {
 
     /** Каждая часть костюма джаггернаута и сапёра замедляет на 6%. */
     @Override
-    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
-        Multimap<Attribute, AttributeModifier> base = super.getAttributeModifiers(slot, stack);
-        if (slot == getEquipmentSlot() && slot == EquipmentSlot.FEET && set == ArmorSet.DIVER) { // ласты
-            UUID fins = UUID.nameUUIDFromBytes("tacgear:fins".getBytes(StandardCharsets.UTF_8));
-            return ImmutableMultimap.<Attribute, AttributeModifier>builder().putAll(base)
-                    .put(ForgeMod.SWIM_SPEED.get(), new AttributeModifier(fins, "Fins", 0.5, AttributeModifier.Operation.MULTIPLY_TOTAL))
-                    .build();
-        }
-        if (slot != getEquipmentSlot() || set != ArmorSet.JUGGERNAUT && set != ArmorSet.EOD) return base;
-        UUID id = UUID.nameUUIDFromBytes(("tacgear:weight:" + slot.getName()).getBytes(StandardCharsets.UTF_8));
-        return ImmutableMultimap.<Attribute, AttributeModifier>builder().putAll(base)
-                .put(Attributes.MOVEMENT_SPEED, new AttributeModifier(id, "Armor weight", -0.06, AttributeModifier.Operation.MULTIPLY_TOTAL))
-                .build();
+    public ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
+        ItemAttributeModifiers base = super.getDefaultAttributeModifiers(stack);
+        EquipmentSlot slot = getEquipmentSlot();
+        if (slot == EquipmentSlot.FEET && set == ArmorSet.DIVER) // ласты
+            return base.withModifierAdded(NeoForgeMod.SWIM_SPEED, new AttributeModifier(
+                    ResourceLocation.fromNamespaceAndPath(TacGear.ID, "fins"), 0.5,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL), EquipmentSlotGroup.FEET);
+        if (set != ArmorSet.JUGGERNAUT && set != ArmorSet.EOD) return base;
+        return base.withModifierAdded(Attributes.MOVEMENT_SPEED, new AttributeModifier(
+                ResourceLocation.fromNamespaceAndPath(TacGear.ID, "weight_" + slot.getName()), -0.06,
+                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL), EquipmentSlotGroup.bySlot(slot));
     }
 
     public static boolean lampOn(ItemStack stack) {

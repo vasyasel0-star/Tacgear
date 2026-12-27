@@ -17,7 +17,6 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.ArrayList;
@@ -116,9 +115,8 @@ public class TacGear {
         return ALL.get(set.ordinal() * ArmorItem.Type.values().length + type.ordinal()).get();
     }
 
-    public TacGear() {
-        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
-        net.neoforged.fml.ModLoadingContext.get().registerConfig(
+    public TacGear(IEventBus bus, net.neoforged.fml.ModContainer container) {
+        container.registerConfig(
                 net.neoforged.fml.config.ModConfig.Type.CLIENT, Settings.SPEC);
         BLOCKS.register(bus);
         ENTITIES.register(bus);
@@ -132,6 +130,6 @@ public class TacGear {
         NeoForge.EVENT_BUS.register(HelmetLamp.class);
         NeoForge.EVENT_BUS.register(LighterItem.Events.class);
         NeoForge.EVENT_BUS.register(KazanokBlock.Events.class);
-        Network.register();
+        bus.addListener(Network::register);
     }
 }

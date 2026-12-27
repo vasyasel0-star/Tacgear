@@ -32,9 +32,9 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
-import net.neoforged.neoforge.client.event.RenderGuiOverlayEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
-import net.neoforged.neoforge.client.gui.overlay.VanillaGuiOverlay;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.Mod;
 
@@ -409,11 +409,11 @@ public final class ThrowClient {
 
     /** Вместо перекрестия точка прицела и остаток в руке. */
     @SubscribeEvent
-    public static void crosshair(RenderGuiOverlayEvent.Pre event) {
-        if (!aiming() || !event.getOverlay().id().equals(VanillaGuiOverlay.CROSSHAIR.id())) return;
+    public static void crosshair(RenderGuiLayerEvent.Pre event) {
+        if (!aiming() || !event.getName().equals(VanillaGuiLayers.CROSSHAIR)) return;
         event.setCanceled(true);
         GuiGraphics g = event.getGuiGraphics();
-        int w = event.getWindow().getGuiScaledWidth(), h = event.getWindow().getGuiScaledHeight();
+        int w = Minecraft.getInstance().getWindow().getGuiScaledWidth(), h = Minecraft.getInstance().getWindow().getGuiScaledHeight();
         State s = state(Minecraft.getInstance().player);
         if (!s.axe) vignette(g, w, h, s.aim);
         int x = w / 2, y = h / 2;

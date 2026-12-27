@@ -3,7 +3,6 @@ package com.tacgear.client;
 import com.tacgear.TacGear;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.util.LazyOptional;
 import net.neoforged.fml.ModList;
 
 import java.lang.reflect.Method;
@@ -27,7 +26,7 @@ final class Curios {
                         .getMethod("findFirstCurio", Predicate.class);
                 inventory = method;
             }
-            Object handler = ((LazyOptional<?>) inventory.invoke(null, entity)).resolve().orElse(null);
+            Object handler = ((Optional<?>) inventory.invoke(null, entity)).orElse(null);
             if (handler == null) return ItemStack.EMPTY;
             Predicate<ItemStack> isBackpack = stack -> stack.getItem() == TacGear.BACKPACK.get();
             Object found = ((Optional<?>) find.invoke(handler, isBackpack)).orElse(null);
