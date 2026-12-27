@@ -1,0 +1,47 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
+}
+
+group = 'com.tacgear'
+version = "${minecraft_version}-${mod_version}"
+base { archivesName = 'tacgear' }
+jarJar.enable()
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    runs {
+        client {
+            workingDirectory project.file('run')
+            mods { tacgear { source sourceSets.main } }
+        }
+    }
+}
+
+repositories {
+    maven { url = 'https://maven.maxhenkel.de/repository/public' }
+}
+
+dependencies {
+    // в 1.19.2 нет JOML: кладём его внутрь jar
+    minecraftLibrary 'org.joml:joml:1.10.5'
+    jarJar(group: 'org.joml', name: 'joml', version: '[1.10.5,2.0)') { jarJar.pin(it, '1.10.5') }
+    compileOnly 'de.maxhenkel.voicechat:voicechat-api:2.5.0'
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.debug = false // без отладочной информации jar меньше
+}
+jar {
+    finalizedBy 'reobfJar'
+    archiveClassifier = 'slim' // этот jar без JOML, в игру не класть
+}
+tasks.named('jarJar') {
+    archiveClassifier = ''
+    finalizedBy 'reobfJarJar'
+}
+reobf { jarJar {} }
+tasks.named('build') { dependsOn 'jarJar' }
+tasks.withType(JavaCompile).configureEach { options.compilerArgs << '-Xmaxerrs' << '2000' }

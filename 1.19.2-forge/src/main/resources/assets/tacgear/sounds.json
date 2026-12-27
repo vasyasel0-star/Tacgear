@@ -1,0 +1,144 @@
+{
+ "breath_in": {
+  "sounds": [
+   "tacgear:breath_in"
+  ]
+ },
+ "breath_out": {
+  "sounds": [
+   "tacgear:breath_out"
+  ]
+ },
+ "wrist": {
+  "sounds": [
+   "tacgear:wrist"
+  ]
+ },
+ "medkit_open": {
+  "sounds": [
+   "tacgear:medkit_open"
+  ]
+ },
+ "lighter_open": {
+  "sounds": [
+   "tacgear:lighter_open"
+  ]
+ },
+ "lighter_close": {
+  "sounds": [
+   "tacgear:lighter_close"
+  ]
+ },
+ "lighter_strike": {
+  "sounds": [
+   "tacgear:lighter_strike"
+  ]
+ },
+ "lighter_burn": {
+  "sounds": [
+   "tacgear:lighter_burn"
+  ]
+ },
+ "medkit_zip": {
+  "sounds": [
+   "tacgear:medkit_zip"
+  ]
+ },
+ "medkit_close": {
+  "sounds": [
+   "tacgear:medkit_close"
+  ]
+ },
+ "syringe_cap": {
+  "sounds": [
+   "tacgear:syringe_cap"
+  ]
+ },
+ "syringe_inject": {
+  "sounds": [
+   "tacgear:syringe_inject"
+  ]
+ },
+ "syringe_toss": {
+  "sounds": [
+   "tacgear:syringe_toss"
+  ]
+ },
+ "shovel_windup": {
+  "sounds": [
+   "tacgear:shovel_windup"
+  ]
+ },
+ "axe_swing": {
+  "sounds": [
+   "tacgear:axe_swing1",
+   "tacgear:axe_swing2",
+   "tacgear:axe_swing3"
+  ]
+ },
+ "knife_swing": {
+  "sounds": [
+   "tacgear:knife_swing1",
+   "tacgear:knife_swing2",
+   "tacgear:knife_swing3"
+  ]
+ },
+ "weapon_throw": {
+  "sounds": [
+   "tacgear:weapon_throw1",
+   "tacgear:weapon_throw2"
+  ]
+ },
+ "hit_flesh": {
+  "sounds": [
+   "tacgear:hit_flesh1",
+   "tacgear:hit_flesh2",
+   "tacgear:hit_flesh3"
+  ]
+ },
+ "hit_wood": {
+  "sounds": [
+   "tacgear:hit_wood1",
+   "tacgear:hit_wood2",
+   "tacgear:hit_wood3"
+  ]
+ },
+ "hit_hard": {
+  "sounds": [
+   "tacgear:hit_hard1",
+   "tacgear:hit_hard2",
+   "tacgear:hit_hard3"
+  ]
+ },
+ "axe_chop": {
+  "sounds": [
+   "tacgear:axe_chop1",
+   "tacgear:axe_chop2",
+   "tacgear:axe_chop3"
+  ]
+ },
+ "axe_wrench": {
+  "sounds": [
+   "tacgear:axe_wrench1",
+   "tacgear:axe_wrench2"
+  ]
+ },
+ "axe_draw": {
+  "sounds": [
+   "tacgear:axe_draw1",
+   "tacgear:axe_draw2"
+  ]
+ },
+ "knife_draw": {
+  "sounds": [
+   "tacgear:knife_draw1",
+   "tacgear:knife_draw2"
+  ]
+ },
+ "weapon_pickup": {
+  "sounds": [
+   "tacgear:weapon_pickup1",
+   "tacgear:weapon_pickup2"
+  ]
+ }
+}

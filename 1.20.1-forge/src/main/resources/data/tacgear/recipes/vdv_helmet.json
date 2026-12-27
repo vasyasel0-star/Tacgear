@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "pattern": ["ILI", "I I"], "key": {"I": {"item": "minecraft:iron_ingot"}, "L": {"item": "minecraft:light_blue_wool"}}, "result": {"item": "tacgear:vdv_helmet"}}

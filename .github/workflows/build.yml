@@ -2,7 +2,12 @@ name: Build mod
 on: [push, workflow_dispatch]
 jobs:
   build:
+    name: ${{ matrix.version }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # ошибка в одной версии не останавливает остальные
+      matrix:
+        version: [1.20.1-forge, 1.19.2-forge]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -13,8 +18,9 @@ jobs:
         with:
           gradle-version: '8.8'
       - run: gradle build --stacktrace
+        working-directory: ${{ matrix.version }}
       - uses: actions/upload-artifact@v4
         with:
-          name: tacgear-jar
-          path: build/libs/*.jar
+          name: tacgear-${{ matrix.version }}
+          path: ${{ matrix.version }}/build/libs/*.jar
           if-no-files-found: error

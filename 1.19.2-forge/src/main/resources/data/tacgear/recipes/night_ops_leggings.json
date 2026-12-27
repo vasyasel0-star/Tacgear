@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "pattern": ["IDI", "I I", "I I"], "key": {"I": {"item": "minecraft:iron_ingot"}, "D": {"item": "minecraft:spider_eye"}}, "result": {"item": "tacgear:night_ops_leggings"}}

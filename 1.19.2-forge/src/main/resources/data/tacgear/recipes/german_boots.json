@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "pattern": ["I I", "L L"], "key": {"I": {"item": "minecraft:iron_ingot"}, "L": {"item": "minecraft:dark_oak_leaves"}}, "result": {"item": "tacgear:german_boots"}}
