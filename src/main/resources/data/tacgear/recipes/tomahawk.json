@@ -10,7 +10,7 @@
       "item": "minecraft:iron_ingot"
     },
     "S": {
-      "item": "minecraft:stick"
+      "tag": "minecraft:logs"
     }
   },
   "result": {

@@ -150,6 +150,12 @@ public final class PoliceGear {
 
     /** Купол, стропы и свободные концы. */
     public static void chute(Mesh m) {
+        canopy(m);
+        risers(m);
+    }
+
+    /** Купол и стропы без свободных концов: от первого лица широкие лямки лезли в кадр. */
+    public static void canopy(Mesh m) {
         for (int cell = 0; cell < CELLS; cell++) {
             Paint top = cell % 2 == 0 ? Paint.CAMO : Paint.ACCENT;
             for (int k = 0; k < 4; k++) {
@@ -178,6 +184,9 @@ public final class PoliceGear {
                 m.sweep(new float[][]{{p[0], p[1], p[2]}, {x, -18, z}, {x * 0.9f, -13, z}}, 0.085f, false, false, 3, Paint.VISOR);
             }
         }
+    }
+
+    private static void risers(Mesh m) {
         for (int side = -1; side <= 1; side += 2)
             for (int end = -1; end <= 1; end += 2)
                 m.sweep(new float[][]{{side * 3.0f, -0.4f, end * 1.3f}, {side * 4.5f, -13, end < 0 ? -2 : 2.2f}},

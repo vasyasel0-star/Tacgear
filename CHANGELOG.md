@@ -1,3 +1,8 @@
+# 1.10.1
+- Tomahawk and sapper shovel recipes now use logs: they no longer collide with the iron axe and sword.
+- First-person parachute: thick side straps hidden.
+- Smoother icon background.
+
 # 1.10.0
 - First-person hands on the parachute risers.
 - Parachute styles: grey, pilot, cosmonaut, paratrooper, VDV, each craftable.
