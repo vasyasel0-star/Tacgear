@@ -21,8 +21,9 @@ public final class StylePicker {
     private StylePicker() {}
 
     private static final int COLS = 8, CELL = 18;
-    private static final int ROWS = (ArmorSet.values().length + COLS) / COLS; // +1: серый парашют
-    private static final int W = COLS * CELL + 8, H = ROWS * CELL + 24;
+    /** Наша подсказка: остальные, пока меню открыто, не рисуются. */
+    private static boolean ownTip;
+    private static int w, h;
 
     private static boolean open;
     /** Открыт выбор для парашюта, а не для рюкзака. */
@@ -53,14 +54,17 @@ public final class StylePicker {
             }
         } else {
             int mx = event.getMouseX(), my = event.getMouseY();
-            x = (screen.width - W) / 2;
-            y = (screen.height - H) / 2;
+            java.util.List<String> styles = styles();
+            Component title = Component.translatable(chute ? "gui.tacgear.pick_chute" : "gui.tacgear.pick_style");
+            w = Math.max(Math.min(COLS, styles.size()) * CELL + 8, mc.font.width(title) + 12);
+            h = (styles.size() + COLS - 1) / COLS * CELL + 24;
+            x = (screen.width - w) / 2;
+            y = (screen.height - h) / 2;
             g.pose().translate(0, 0, 100);
             g.fill(0, 0, screen.width, screen.height, 0x90000000);
-            g.fill(x, y, x + W, y + H, 0xF0101010);
-            g.drawCenteredString(mc.font, Component.translatable("gui.tacgear.pick_style"), x + W / 2, y + 7, 0xFFFFFF);
+            g.fill(x, y, x + w, y + h, 0xF0101010);
+            g.drawCenteredString(mc.font, title, x + w / 2, y + 7, 0xFFFFFF);
             Component tip = null;
-            java.util.List<String> styles = styles();
             for (int i = 0; i < styles.size(); i++) {
                 int cx = x + 4 + i % COLS * CELL, cy = y + 20 + i / COLS * CELL;
                 boolean hover = mx >= cx && mx < cx + CELL && my >= cy && my < cy + CELL;
@@ -71,15 +75,23 @@ public final class StylePicker {
             }
             if (tip != null) {
                 g.pose().translate(0, 0, 300);
+                ownTip = true;
                 g.renderTooltip(mc.font, tip, mx, my);
+                ownTip = false;
             }
         }
         g.pose().popPose();
     }
 
+    /** Подсказки предметов под меню не должны вылезать поверх него. */
+    @SubscribeEvent
+    public static void tooltip(net.minecraftforge.client.event.RenderTooltipEvent.Pre event) {
+        if (open && !ownTip) event.setCanceled(true);
+    }
+
     private static java.util.List<String> styles() {
         java.util.List<String> list = new java.util.ArrayList<>();
-        if (chute) list.add(com.tacgear.ParachuteItem.GREY);
+        if (chute) return com.tacgear.ParachuteItem.STYLES;
         for (ArmorSet set : ArmorSet.values()) list.add(set.id());
         return list;
     }
@@ -101,7 +113,7 @@ public final class StylePicker {
             if (row >= 0 && col >= 0 && col < COLS && i < styles().size()) {
                 screen.getMenu().setCarried(styled(styles().get(i)));
                 open = false;
-            } else if (mx < x || mx >= x + W || my < y || my >= y + H) {
+            } else if (mx < x || mx >= x + w || my < y || my >= y + h) {
                 open = false;
             }
             swallow(event);

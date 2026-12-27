@@ -22,19 +22,28 @@ final class SettingsScreen extends Screen {
     @Override
     protected void init() {
         int x = width / 2 - 110, y = height / 6 + 10;
-        addRenderableWidget(new Percent(x, y, "gui.tacgear.breath_volume", Settings.BREATH_VOLUME));
-        addRenderableWidget(toggle(x, y + 24, "gui.tacgear.mask_fog", Settings.MASK_FOG));
-        addRenderableWidget(new Percent(x, y + 48, "gui.tacgear.camera_shake", Settings.CAMERA_SHAKE));
-        addRenderableWidget(toggle(x, y + 72, "gui.tacgear.chute_view", Settings.CHUTE_FIRST_PERSON));
+        hint(addRenderableWidget(new Percent(x, y, 196, "gui.tacgear.breath_volume", Settings.BREATH_VOLUME)), "breath_volume");
+        // кнопка проверки: проигрывает вдох с выбранной громкостью
+        hint(addRenderableWidget(Button.builder(Component.literal("\u266a"), button -> minecraft.getSoundManager().play(
+                net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(com.tacgear.ModSounds.BREATH_IN.get(),
+                        1, Settings.BREATH_VOLUME.get() / 100f))).bounds(x + 200, y, 20, 20).build()), "test_sound");
+        hint(addRenderableWidget(toggle(x, y + 24, "gui.tacgear.mask_fog", Settings.MASK_FOG)), "mask_fog");
+        hint(addRenderableWidget(new Percent(x, y + 48, 220, "gui.tacgear.camera_shake", Settings.CAMERA_SHAKE)), "camera_shake");
+        hint(addRenderableWidget(toggle(x, y + 72, "gui.tacgear.chute_view", Settings.CHUTE_FIRST_PERSON)), "chute_view");
         addRenderableWidget(Button.builder(Component.translatable("gui.tacgear.reset"), button -> {
             Settings.BREATH_VOLUME.set(100);
             Settings.CAMERA_SHAKE.set(100);
             Settings.MASK_FOG.set(true);
             Settings.CHUTE_FIRST_PERSON.set(true);
             rebuildWidgets();
-        }).bounds(x, y + 108, 108, 20).build());
+        }).bounds(x, y + 112, 108, 20).build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
-                .bounds(x + 112, y + 108, 108, 20).build());
+                .bounds(x + 112, y + 112, 108, 20).build());
+    }
+
+    private static void hint(net.minecraft.client.gui.components.AbstractWidget widget, String key) {
+        widget.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
+                Component.translatable("gui.tacgear.hint." + key)));
     }
 
     private static CycleButton<Boolean> toggle(int x, int y, String key, ForgeConfigSpec.BooleanValue value) {
@@ -45,7 +54,8 @@ final class SettingsScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         renderBackground(g);
-        g.drawCenteredString(font, title, width / 2, height / 6 - 10, 0xFFFFFF);
+        g.drawCenteredString(font, title, width / 2, height / 6 - 12, 0xFFFFFF);
+        g.drawCenteredString(font, Component.translatable("gui.tacgear.hint"), width / 2, height / 6 + 2, 0xA0A0A0);
         super.render(g, mouseX, mouseY, partial);
     }
 
@@ -60,8 +70,8 @@ final class SettingsScreen extends Screen {
         private final String key;
         private final ForgeConfigSpec.IntValue setting;
 
-        Percent(int x, int y, String key, ForgeConfigSpec.IntValue setting) {
-            super(x, y, 220, 20, Component.empty(), setting.get() / 100.0);
+        Percent(int x, int y, int width, String key, ForgeConfigSpec.IntValue setting) {
+            super(x, y, width, 20, Component.empty(), setting.get() / 100.0);
             this.key = key;
             this.setting = setting;
             updateMessage();

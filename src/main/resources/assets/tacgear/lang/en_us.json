@@ -201,9 +201,16 @@
   "gui.tacgear.chute_grey": "Grey",
   "tooltip.tacgear.parachute": "Back slot. %s opens it (3+ blocks above ground), sneak stows it",
   "gui.tacgear.settings": "Tactical Gear Settings",
-  "gui.tacgear.breath_volume": "Gas mask breathing",
-  "gui.tacgear.mask_fog": "Visor fogging",
-  "gui.tacgear.camera_shake": "Camera shake (shovel)",
-  "gui.tacgear.chute_view": "Canopy in first person",
-  "gui.tacgear.reset": "Reset"
+  "gui.tacgear.breath_volume": "Breathing sound",
+  "gui.tacgear.mask_fog": "Gas mask fogging",
+  "gui.tacgear.camera_shake": "Camera shake on hits",
+  "gui.tacgear.chute_view": "See your canopy",
+  "gui.tacgear.reset": "Defaults",
+  "gui.tacgear.pick_chute": "Parachute style",
+  "gui.tacgear.hint": "Hover a setting to see what it does",
+  "gui.tacgear.hint.breath_volume": "Volume of breathing in a gas mask. 0% turns it off",
+  "gui.tacgear.hint.test_sound": "Play the breathing sound",
+  "gui.tacgear.hint.mask_fog": "The mask glass fogs up while you sprint",
+  "gui.tacgear.hint.camera_shake": "How much the camera moves when you strike",
+  "gui.tacgear.hint.chute_view": "Show the parachute canopy in first person"
 }

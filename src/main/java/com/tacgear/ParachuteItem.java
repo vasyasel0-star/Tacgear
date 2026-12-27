@@ -16,13 +16,16 @@ public class ParachuteItem extends Item {
     /** Серый, расцветка по умолчанию. */
     public static final String GREY = "grey";
 
+    /** Расцветки есть только у тех, кто прыгает с парашютом. */
+    public static final List<String> STYLES = List.of(GREY, "pilot", "cosmonaut", "paratrooper", "vdv");
+
     public ParachuteItem() {
         super(new Properties().stacksTo(1));
     }
 
     public static String style(ItemStack stack) {
         String id = stack.hasTag() ? stack.getTag().getString("Style") : "";
-        return BackpackItem.isCamo(id) ? id : GREY;
+        return STYLES.contains(id) ? id : GREY;
     }
 
     public static ItemStack styled(Item item, String style) {

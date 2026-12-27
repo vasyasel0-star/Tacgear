@@ -201,9 +201,16 @@
   "gui.tacgear.chute_grey": "Серый",
   "tooltip.tacgear.parachute": "Слот на спине. %s раскрывает (от 3 блоков над землёй), присед складывает",
   "gui.tacgear.settings": "Настройки Tactical Gear",
-  "gui.tacgear.breath_volume": "Дыхание в противогазе",
-  "gui.tacgear.mask_fog": "Запотевание стекла",
-  "gui.tacgear.camera_shake": "Тряска камеры (лопата)",
-  "gui.tacgear.chute_view": "Купол от первого лица",
-  "gui.tacgear.reset": "Сбросить"
+  "gui.tacgear.breath_volume": "Звук дыхания",
+  "gui.tacgear.mask_fog": "Запотевание противогаза",
+  "gui.tacgear.camera_shake": "Тряска камеры при ударах",
+  "gui.tacgear.chute_view": "Видеть купол над собой",
+  "gui.tacgear.reset": "По умолчанию",
+  "gui.tacgear.pick_chute": "Расцветка парашюта",
+  "gui.tacgear.hint": "Наведите на настройку, чтобы узнать, что она делает",
+  "gui.tacgear.hint.breath_volume": "Громкость вдохов и выдохов в противогазе. 0% выключает",
+  "gui.tacgear.hint.test_sound": "Послушать звук дыхания",
+  "gui.tacgear.hint.mask_fog": "Стекло маски запотевает, когда вы бежите",
+  "gui.tacgear.hint.camera_shake": "Насколько сильно дёргается камера при ударах оружием",
+  "gui.tacgear.hint.chute_view": "Показывать купол парашюта от первого лица"
 }

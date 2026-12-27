@@ -313,7 +313,8 @@ public final class ThrowClient {
         float[] k = effects((float) event.getPartialTick());
         if (k == null) return;
         float side = Minecraft.getInstance().player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
-        float power = Minecraft.getInstance().options.screenEffectScale().get().floatValue();
+        float power = Minecraft.getInstance().options.screenEffectScale().get().floatValue()
+                * com.tacgear.Settings.CAMERA_SHAKE.get() / 100f;
         event.setPitch(event.getPitch() + k[0] * power);
         event.setYaw(event.getYaw() + k[1] * side * power);
         event.setRoll(event.getRoll() + k[2] * side * power);
