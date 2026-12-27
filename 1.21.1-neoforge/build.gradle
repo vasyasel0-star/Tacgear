@@ -1,0 +1,27 @@
+plugins {
+    id 'net.neoforged.moddev' version '2.0.78'
+}
+
+group = 'com.tacgear'
+version = "${minecraft_version}-${mod_version}"
+base { archivesName = 'tacgear' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = neo_version
+    runs { client { client() } }
+    mods { tacgear { sourceSet sourceSets.main } }
+}
+
+repositories {
+    maven { url = 'https://maven.maxhenkel.de/repository/public' }
+}
+
+dependencies {
+    compileOnly 'de.maxhenkel.voicechat:voicechat-api:2.5.0'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xmaxerrs' << '2000'
+}

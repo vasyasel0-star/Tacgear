@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "tacgear:parachute"
+    },
+    {
+      "item": "minecraft:glass_pane"
+    }
+  ],
+  "result": {
+    "nbt": {
+      "Style": "pilot"
+    },
+    "id": "tacgear:parachute"
+  }
+}

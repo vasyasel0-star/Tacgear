@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "tacgear:parachute"
+    },
+    {
+      "item": "minecraft:orange_dye"
+    }
+  ],
+  "result": {
+    "nbt": {
+      "Style": "cosmonaut"
+    },
+    "id": "tacgear:parachute"
+  }
+}

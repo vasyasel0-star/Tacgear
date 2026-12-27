@@ -1,0 +1,18 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="tacgear"
+version="1.10.2"
+displayName="Tactical Gear"
+authors="stx-mods"
+logoFile="logo.png"
+description="37 armor sets, gear and throwing weapons / 37 комплектов брони, снаряжение и метательное оружие"
+
+[[dependencies.tacgear]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.22)"
+ordering="NONE"
+side="BOTH"

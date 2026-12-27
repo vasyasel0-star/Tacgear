@@ -1,26 +1,51 @@
 name: Build mod
 on: [push, workflow_dispatch]
 jobs:
+  changes: # собираем только те версии, где что-то изменилось
+    runs-on: ubuntu-latest
+    outputs:
+      versions: ${{ steps.pick.outputs.versions }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: pick
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          all=$(ls -d *-forge *-neoforge *-fabric 2>/dev/null || true)
+          # ручной запуск, новая ветка или правка самого сборщика: собрать всё
+          if changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" 2>/dev/null) && ! grep -q '^.github/' <<< "$changed"; then
+            list=$(for v in $all; do grep -q "^$v/" <<< "$changed" && echo "$v"; done || true)
+          else
+            list=$all
+          fi
+          echo "versions=$(echo -n "$list" | jq -Rsc 'split("\n") | map(select(length > 0))')" >> "$GITHUB_OUTPUT"
   build:
+    needs: changes
+    if: needs.changes.outputs.versions != '[]'
     name: ${{ matrix.version }}
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: false # ошибка в одной версии не останавливает остальные
+      fail-fast: false
       matrix:
-        version: [1.20.1-forge, 1.19.2-forge]
+        version: ${{ fromJSON(needs.changes.outputs.versions) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: ${{ startsWith(matrix.version, '1.21') && 21 || 17 }}
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.8'
+          cache-read-only: false
       - run: gradle build --stacktrace
         working-directory: ${{ matrix.version }}
       - uses: actions/upload-artifact@v4
         with:
           name: tacgear-${{ matrix.version }}
-          path: ${{ matrix.version }}/build/libs/*.jar
+          path: |
+            ${{ matrix.version }}/build/libs/*.jar
+            !${{ matrix.version }}/build/libs/*-slim.jar
           if-no-files-found: error
