@@ -20,6 +20,10 @@ public record Protection(int helmet, int chest, int legs, int boots, float tough
             case NATO, RU_EMR, UA_MM14, US_MARINE, BRITISH, GERMAN, FRENCH, DESERT, ARCTIC, BLACK_MULTICAM, NIGHT_OPS ->
                     new Protection(3, 7, 4, 2, 2, 0);
             case SWAT -> new Protection(3, 7, 5, 2, 2, 0.05f);
+            case PILOT -> new Protection(2, 3, 2, 1, 0, 0);
+            case DIVER -> new Protection(1, 2, 2, 1, 0, 0);
+            case PARATROOPER -> new Protection(2, 4, 3, 2, 0, 0);
+            case COSMONAUT -> new Protection(2, 3, 2, 1, 0, 0);
             // тяжёлые костюмы
             case EOD -> new Protection(3, 8, 6, 3, 3, 0.1f);
             case JUGGERNAUT -> new Protection(3, 8, 6, 3, 3, 0.15f);

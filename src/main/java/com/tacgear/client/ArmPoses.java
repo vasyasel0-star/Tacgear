@@ -81,6 +81,23 @@ final class ArmPoses {
         part.zRot = side * thrower[2];
     });
 
+    private static float[] baton = {0, 0, 0, 0};
+
+    static void baton(float[] pose) {
+        baton = pose;
+    }
+
+    /** Рука с дубинкой во время удара: позы из {@link com.tacgear.core.BatonAnim}. */
+    static final HumanoidModel.ArmPose BATON = HumanoidModel.ArmPose.create("TACGEAR_BATON", false, (model, entity, arm) -> {
+        boolean right = arm == HumanoidArm.RIGHT;
+        ModelPart part = right ? model.rightArm : model.leftArm;
+        int side = right ? 1 : -1;
+        model.attackTime = 0;
+        part.xRot = baton[0];
+        part.yRot = side * baton[1];
+        part.zRot = side * baton[2];
+    });
+
     static void init() {
         // вызов нужен, чтобы поза создалась при запуске игры
     }

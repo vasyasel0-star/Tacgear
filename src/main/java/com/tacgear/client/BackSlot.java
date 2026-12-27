@@ -30,6 +30,11 @@ public final class BackSlot {
         if (mc.level != null && mc.level.getEntity(id) instanceof Player player) Back.set(player, bag);
     }
 
+    public static void chute(int id, boolean open) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && mc.level.getEntity(id) instanceof Player player) com.tacgear.Abilities.setChute(player, open);
+    }
+
     /** {x, y} слота или null, если на экране его быть не должно. */
     private static int[] layout(Screen screen) {
         if (Minecraft.getInstance().player == null || Minecraft.getInstance().player.isSpectator()) return null;

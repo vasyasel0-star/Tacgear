@@ -6,7 +6,8 @@ public final class Flags {
 
     private static final ArmorSet[][] ROWS = {{ArmorSet.RU_EMR, ArmorSet.RU_FORMA}, {ArmorSet.UA_MM14},
             {ArmorSet.GERMAN}, {ArmorSet.BRITISH}, {ArmorSet.FRENCH},
-            {ArmorSet.USSR_1941, ArmorSet.USSR_PILOTKA, ArmorSet.USSR_AFGHAN}, {ArmorSet.WEHR_FIELD, ArmorSet.WEHR_OFFICER}};
+            {ArmorSet.USSR_1941, ArmorSet.USSR_PILOTKA, ArmorSet.USSR_AFGHAN}, {ArmorSet.WEHR_FIELD, ArmorSet.WEHR_OFFICER},
+            {ArmorSet.NATO}, {ArmorSet.US_MARINE, ArmorSet.PARATROOPER}};
 
     private static int row(ArmorSet set) {
         for (int i = 0; i < ROWS.length; i++)

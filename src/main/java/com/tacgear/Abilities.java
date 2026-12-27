@@ -3,6 +3,11 @@ package com.tacgear;
 import com.tacgear.core.ArmorSet;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -52,13 +57,50 @@ public final class Abilities {
     @SubscribeEvent
     public static void tick(TickEvent.PlayerTickEvent event) {
         Player p = event.player;
-        if (event.phase != TickEvent.Phase.END || p.level().isClientSide) return;
+        if (event.phase != TickEvent.Phase.END) return;
         ArmorSet set = fullSet(p);
+        // движением управляет клиент самого игрока, поэтому эти два свойства считаются на обеих сторонах
+        if (!p.level().isClientSide || p.isLocalPlayer()) {
+            if (set == ArmorSet.DIVER || set == ArmorSet.COSMONAUT) p.setAirSupply(p.getMaxAirSupply());
+            parachute(p, set);
+        }
+        if (p.level().isClientSide) return;
         fireSuit(p, set == ArmorSet.FIREFIGHTER);
         if (p.tickCount % 20 == 0 && set == ArmorSet.JUGGERNAUT)
             p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40, 0, true, false, true));
         if (p.tickCount % 20 == 0 && set != null && isHeavy(set) && set != ArmorSet.JUGGERNAUT && set != ArmorSet.EOD)
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0, false, false, true));
+    }
+
+    private static final String CHUTE = "tacgear_chute";
+    /** Скорость спуска под куполом, блоков за тик. */
+    private static final double CHUTE_SPEED = -0.2;
+
+    public static boolean chuteOpen(Player p) {
+        return p.getPersistentData().getBoolean(CHUTE);
+    }
+
+    public static void setChute(Player p, boolean open) {
+        p.getPersistentData().putBoolean(CHUTE, open);
+    }
+
+    /** Купол раскрывается после 3,5 блоков падения. Присед отцепляет его. */
+    private static void parachute(Player p, ArmorSet set) {
+        boolean was = chuteOpen(p);
+        boolean air = set == ArmorSet.PARATROOPER && !p.onGround() && !p.isInWater() && !p.isInLava() && !p.isShiftKeyDown()
+                && !p.isFallFlying() && !p.getAbilities().flying && !p.isPassenger() && !p.onClimbable();
+        boolean open = air && (was || p.fallDistance > 3.5f);
+        if (open) {
+            Vec3 v = p.getDeltaMovement();
+            if (v.y < CHUTE_SPEED) p.setDeltaMovement(v.x, v.y + (CHUTE_SPEED - v.y) * 0.25, v.z);
+            p.fallDistance = 0;
+        }
+        if (open == was) return;
+        setChute(p, open);
+        if (p instanceof ServerPlayer server) {
+            Network.chute(server, open);
+            if (open) p.level().playSound(null, p.blockPosition(), SoundEvents.ARMOR_EQUIP_ELYTRA, SoundSource.PLAYERS, 1, 0.7f);
+        }
     }
 
     /** Доля урона, которую комплект пропускает. */
@@ -74,6 +116,8 @@ public final class Abilities {
             else if (set == ArmorSet.JUGGERNAUT) k = 0.7f;     // -30% и сверху Сопротивление I
         }
         if (set == ArmorSet.TANKER && source.is(DamageTypeTags.IS_FIRE)) k = 0.6f; // огнеупорный комбинезон
+        if (set == ArmorSet.PILOT && source.is(DamageTypes.FLY_INTO_WALL)) k = 0.4f; // шлем лётчика: удар на элитрах
+        if (set == ArmorSet.COSMONAUT && source.is(DamageTypeTags.IS_FALL)) k = 0.4f; // мягкая посадка: -60%
         if (k < 1) event.setAmount(event.getAmount() * k);
     }
 

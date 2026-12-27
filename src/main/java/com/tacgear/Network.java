@@ -22,11 +22,18 @@ public final class Network {
     private Network() {}
 
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(TacGear.ID, "main"), () -> "5", "5"::equals, "5"::equals);
+            new ResourceLocation(TacGear.ID, "main"), () -> "6", "6"::equals, "6"::equals);
 
     private record ToggleGoggles() {}
 
     private record ToggleLamp() {}
+
+    private record Chute(int entity, boolean open) {}
+
+    /** Окружающим: у этого игрока раскрылся или сложился парашют. */
+    static void chute(ServerPlayer player, boolean open) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> player), new Chute(player.getId(), open));
+    }
 
     /** Клик по слоту спины. Стак из пакета учитывается только в креативе. */
     private record ClickBack(ItemStack creativeCarried) {}
@@ -67,6 +74,14 @@ public final class Network {
     }
 
     static void register() {
+        CHANNEL.registerMessage(8, Chute.class, (msg, buf) -> {
+            buf.writeVarInt(msg.entity());
+            buf.writeBoolean(msg.open());
+        }, buf -> new Chute(buf.readVarInt(), buf.readBoolean()), (msg, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.tacgear.client.BackSlot.chute(msg.entity(), msg.open())));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(6, ThrowAction.class, (msg, buf) -> buf.writeVarInt(msg.action()),
                 buf -> new ThrowAction(buf.readVarInt()), (msg, context) -> {
             context.get().enqueueWork(() -> throwing(context.get().getSender(), msg.action()));
@@ -183,7 +198,7 @@ public final class Network {
     }
 
     private static void style(ServerPlayer player, SetStyle msg) {
-        if (player == null || msg.slot() < 0 || msg.slot() >= player.getInventory().getContainerSize()) return;
+        if (player == null || !player.isCreative() || msg.slot() < 0 || msg.slot() >= player.getInventory().getContainerSize()) return;
         ItemStack stack = player.getInventory().getItem(msg.slot());
         if (!(stack.getItem() instanceof BackpackItem) || !BackpackItem.isCamo(msg.camo())) return;
         BackpackItem.setStyle(stack, msg.camo(), Math.floorMod(msg.shape(), BackpackItem.SHAPES));

@@ -53,15 +53,47 @@ public final class Camp {
     /** Переносная рация. Перед смотрит в -Z. */
     public static void radio(Mesh m) {
         m.matte = true;
-        m.box(0, 1.5f, 0, 3, 5.5f, 1.5f, Paint.DARK);
-        for (int i = 0; i < 5; i++) m.box(0, 2.4f + i * 0.8f, -1.55f, 2.1f, 0.18f, 0.12f, Paint.VISOR);
-        m.box(0, -1.4f, -1.55f, 2.2f, 1.5f, 0.1f, Paint.VISOR);
-        m.box(0, -1.4f, -1.68f, 1.8f, 1.1f, 0.06f, Paint.GLOW);
-        rod(m, -1.8f, -4, 0, -1.8f, -10, 0, 0.45f, Paint.DARK);          // антенна
-        rod(m, -1.8f, -4, 0, -1.8f, -5, 0, 0.75f, Paint.VISOR);
-        rod(m, 1.5f, -4, 0, 1.5f, -5.4f, 0, 0.8f, Paint.VISOR);          // ручка каналов
-        m.box(-3.15f, 0, 0, 0.25f, 1.9f, 0.8f, Paint.ACCENT);            // тангента
-        m.box(0, 1.5f, 1.75f, 1.2f, 3.2f, 0.25f, Paint.VISOR);           // клипса
+        m.box(0, 1.5f, 0, 3, 5.5f, 1.35f, Paint.DARK);                   // корпус
+        m.box(0, 1.6f, -1.38f, 2.75f, 5.1f, 0.14f, Paint.DARK);          // лицевая панель
+        m.box(0, -3.9f, 0, 3.08f, 0.3f, 1.45f, Paint.VISOR);             // верхний кант
+        m.box(0, 4.3f, 0, 3.06f, 0.07f, 1.42f, Paint.VISOR);             // шов аккумулятора
+        // антенна: основание, гибкий штырь в два колена, наконечник
+        rod(m, -1.8f, -4, 0, -1.8f, -5.2f, 0, 0.78f, Paint.VISOR);
+        rod(m, -1.8f, -5.2f, 0, -1.8f, -5.6f, 0, 0.66f, Paint.DARK);
+        rod(m, -1.8f, -5.6f, 0, -1.8f, -8.4f, 0, 0.52f, Paint.DARK);
+        rod(m, -1.8f, -8.4f, 0, -1.8f, -11.6f, 0, 0.36f, Paint.DARK);
+        m.blob(-1.8f, -11.7f, 0, 0.46f, 0.46f, 0.46f, 2, Paint.DARK);
+        // ручка громкости с насечкой, переключатель и тревожная кнопка
+        rod(m, 1.7f, -4, 0, 1.7f, -5.5f, 0, 0.72f, Paint.DARK);
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI * i / 4;
+            m.box(1.7f + 0.74f * (float) Math.cos(a), -4.85f, 0.74f * (float) Math.sin(a), 0.11f, 0.55f, 0.11f, Paint.VISOR);
+        }
+        m.box(1.7f, -5.56f, -0.3f, 0.09f, 0.06f, 0.35f, Paint.ACCENT);
+        rod(m, 0.1f, -4, 0, 0.1f, -4.75f, 0, 0.42f, Paint.CAMO);
+        // экран в рамке: уровень сигнала и две строки
+        m.box(0, -1.8f, -1.56f, 2.3f, 1.5f, 0.1f, Paint.VISOR);
+        m.box(0, -1.8f, -1.68f, 1.95f, 1.18f, 0.05f, Paint.GLOW);
+        for (int i = 0; i < 4; i++)
+            m.box(-1.55f + i * 0.3f, -2.4f - i * 0.08f, -1.75f, 0.09f, 0.1f + i * 0.08f, 0.02f, Paint.DARK);
+        m.box(0.2f, -1.65f, -1.75f, 1.25f, 0.13f, 0.02f, Paint.DARK);
+        m.box(-0.4f, -1.1f, -1.75f, 0.75f, 0.09f, 0.02f, Paint.DARK);
+        // клавиатура 3 на 4
+        for (int row = 0; row < 4; row++)
+            for (int col = -1; col <= 1; col++) {
+                float x = col * 1.6f, y = 0.45f + row * 0.85f;
+                m.box(x, y, -1.64f, 0.6f, 0.29f, 0.14f, Paint.VISOR);
+                m.box(x, y, -1.8f, 0.17f, 0.07f, 0.02f, Paint.ACCENT);
+            }
+        for (int i = 0; i < 4; i++) m.box(0, 4.75f + i * 0.5f, -1.56f, 2 - i * 0.2f, 0.1f, 0.06f, Paint.VISOR); // динамик
+        // тангента и две боковые кнопки
+        m.box(-3.14f, -0.9f, 0, 0.22f, 1.7f, 0.75f, Paint.CAMO);
+        for (int i = 0; i < 2; i++) m.box(-3.1f, 1.7f + i * 1.1f, 0, 0.18f, 0.38f, 0.55f, Paint.VISOR);
+        m.box(3.08f, -0.2f, 0, 0.14f, 2, 0.75f, Paint.VISOR);            // заглушка гарнитуры
+        // клипса на ремень, отстоит от спинки
+        m.box(0, -1.7f, 1.65f, 1, 0.4f, 0.35f, Paint.VISOR);
+        m.box(0, 1.2f, 2.05f, 1.1f, 3.2f, 0.16f, Paint.VISOR);
+        m.box(0, 4.3f, 1.95f, 1.1f, 0.2f, 0.3f, Paint.VISOR);
     }
 
     /** Котелок на треноге над кострищем. Ширина блока 16, земля y = 0. */
@@ -78,22 +110,22 @@ public final class Camp {
         }
         for (int i = 0; i < 3; i++) {                                    // тренога
             double a = Math.PI * 2 * i / 3 - Math.PI / 2 + Math.PI;
-            rod(m, (float) Math.cos(a) * 7.4f, 0, (float) Math.sin(a) * 7.4f, 0, -19, 0, 0.4f, Paint.VISOR);
+            rod(m, (float) Math.cos(a) * 7.9f, 0, (float) Math.sin(a) * 7.9f, 0, -20.5f, 0, 0.4f, Paint.VISOR);
         }
-        rod(m, 0, -19, 0, 0, -13.2f, 0, 0.14f, Paint.VISOR);             // цепочка
+        rod(m, 0, -20.5f, 0, 0, -13.2f, 0, 0.14f, Paint.VISOR);             // цепочка
         // пузатый котелок: кольца {y, радиус}
-        float[][] p = {{-5, 0.3f}, {-5.3f, 2.8f}, {-6.3f, 4}, {-8, 4.4f}, {-9.6f, 4.1f}, {-10.2f, 3.7f}};
+        float[][] p = {{-5, 0.05f}, {-5.3f, 2.4f}, {-6.3f, 3.4f}, {-8, 3.75f}, {-9.6f, 3.5f}, {-10.2f, 3.15f}};
         for (int s = 0; s + 1 < p.length; s++)
             for (int i = 0; i < 18; i++) {
                 double a = Math.PI * 2 * i / 18, b = Math.PI * 2 * (i + 1) / 18;
                 m.quad(turn(p[s], a), turn(p[s], b), turn(p[s + 1], b), turn(p[s + 1], a), Paint.DARK);
             }
-        m.sweep(ring(0, -10.2f, 0, 3.8f), 0.28f, true, false, 8, Paint.VISOR);
-        m.blob(0, -9.4f, 0, 3.7f, 0.2f, 3.7f, 2, Paint.ACCENT);          // похлёбка
+        m.sweep(ring(0, -10.2f, 0, 3.23f), 0.28f, true, false, 8, Paint.VISOR);
+        m.blob(0, -9.4f, 0, 3.15f, 0.2f, 3.15f, 2, Paint.ACCENT);          // похлёбка
         float[][] bail = new float[11][];
         for (int i = 0; i < 11; i++) {
             double a = Math.PI * i / 10;
-            bail[i] = new float[]{(float) Math.cos(a) * 3.9f, -10.2f - (float) Math.sin(a) * 3.2f, 0};
+            bail[i] = new float[]{(float) Math.cos(a) * 3.3f, -10.2f - (float) Math.sin(a) * 3.2f, 0};
         }
         m.sweep(bail, 0.18f, false, true, 6, Paint.VISOR);
     }

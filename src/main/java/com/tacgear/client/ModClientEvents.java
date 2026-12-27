@@ -49,5 +49,9 @@ public final class ModClientEvents {
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(ArmPoses::init);
+        // поднятый щит берёт из модели другое положение в руке
+        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(
+                com.tacgear.TacGear.POLICE_SHIELD.get(), new net.minecraft.resources.ResourceLocation("blocking"),
+                (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1 : 0));
     }
 }

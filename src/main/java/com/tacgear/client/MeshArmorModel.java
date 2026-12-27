@@ -33,6 +33,8 @@ public class MeshArmorModel extends HumanoidModel<LivingEntity> {
     public boolean lamp;
     /** Носитель светится в тепловизоре. */
     public boolean hot;
+    /** Надет рюкзак: снаряжение на спине под ним не рисуется. */
+    public boolean backpack;
     /** Носитель далеко: рисуется упрощённая форма. */
     public boolean far;
 
@@ -96,6 +98,7 @@ public class MeshArmorModel extends HumanoidModel<LivingEntity> {
             }
             case CHEST -> {
                 p.draw(body, "body", m -> Designs.body(m, set));
+                if (!backpack) p.draw(body, "back", m -> Designs.back(m, set));
                 p.draw(rightArm, "rarm", m -> Designs.arm(m, set, -1));
                 p.draw(leftArm, "larm", m -> Designs.arm(m, set, 1));
             }
@@ -146,6 +149,7 @@ public class MeshArmorModel extends HumanoidModel<LivingEntity> {
 
         void emit(String name, Consumer<Mesh> design) {
             float[] data = Geometry.get(set.id() + ":" + name, glass, far, design);
+            if (data.length == 0) return;
             MeshRender.emit(data, pose, buffer, light, overlay, r, g, b, a);
         }
 

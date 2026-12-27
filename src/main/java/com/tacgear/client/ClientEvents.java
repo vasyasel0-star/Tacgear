@@ -35,8 +35,10 @@ public final class ClientEvents {
         if (k == null) return;
         float power = mc.options.screenEffectScale().get().floatValue();
         event.setPitch(event.getPitch() + k[0] * power);
-        event.setYaw(event.getYaw() + k[1] * power);
-        event.setRoll(event.getRoll() + k[2] * power);
+        // у левши горизонтальный удар идёт в другую сторону
+        float side = mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1;
+        event.setYaw(event.getYaw() + k[1] * side * power);
+        event.setRoll(event.getRoll() + k[2] * side * power);
     }
 
     @SubscribeEvent
@@ -55,7 +57,10 @@ public final class ClientEvents {
         LivingEntityRenderer renderer = event.getRenderer();
         EntityModel model = renderer.getModel();
         if (LAYERED.add(renderer)) {
-            if (model instanceof HumanoidModel) renderer.addLayer(new BackpackLayer(renderer));
+            if (model instanceof HumanoidModel) {
+                renderer.addLayer(new BackpackLayer(renderer));
+                renderer.addLayer(new ChuteLayer(renderer));
+            }
             renderer.addLayer(new ThermalLayer(renderer));
         }
         LivingEntity entity = event.getEntity();
@@ -63,6 +68,8 @@ public final class ClientEvents {
             humanoid.rightArmPose = ArmPoses.ADJUST;
         }
         ShovelMotion.wrist = 0;
+        BatonMotion.wrist = 0;
+        if (model instanceof HumanoidModel<?> humanoid) BatonMotion.pose(entity, humanoid, event.getPartialTick());
         if (model instanceof HumanoidModel<?> humanoid) ShovelMotion.pose(entity, humanoid, event.getPartialTick());
         if (model instanceof HumanoidModel<?> humanoid) ThrowClient.pose(entity, humanoid, event.getPartialTick());
         if (model instanceof HumanoidModel<?> humanoid && WristDevice.raised(entity)) {
@@ -72,6 +79,7 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public static void afterRender(RenderLivingEvent.Post<?, ?> event) {
+        BatonMotion.wrist = 0;
         ShovelMotion.wrist = 0;
     }
 
@@ -109,6 +117,7 @@ public final class ClientEvents {
         WristDevice.tick(mc);
         LighterRender.tick(mc);
         ShovelMotion.tick(mc);
+        BatonMotion.tick(mc);
     }
 
     /** Подсказки об ошибках показываем только тем, кто носит шлем из мода. */

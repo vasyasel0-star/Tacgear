@@ -46,9 +46,11 @@ public class KazanokBlockEntity extends BlockEntity {
 
     static void cook(Level level, BlockPos pos, BlockState state, KazanokBlockEntity be) {
         if (!state.getValue(KazanokBlock.LIT)) return;
+        boolean cooking = false;
         for (int i = 0; i < be.items.size(); i++) {
             ItemStack raw = be.items.get(i);
             if (raw.isEmpty()) continue;
+            cooking = true;
             var recipe = be.recipe(raw);
             if (recipe.isPresent() && ++be.time[i] < recipe.get().getCookingTime()) continue;
             ItemStack done = recipe.map(r -> r.assemble(new SimpleContainer(raw), level.registryAccess())).orElse(raw);
@@ -56,7 +58,7 @@ public class KazanokBlockEntity extends BlockEntity {
             be.items.set(i, ItemStack.EMPTY);
             be.changed();
         }
-        be.setChanged();
+        if (cooking) be.setChanged(); // пустой котелок не заставляет мир пересохранять чанк
     }
 
     private void changed() {

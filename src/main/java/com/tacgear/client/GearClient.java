@@ -149,6 +149,11 @@ public final class GearClient {
             event.setCanceled(true);
             return;
         }
+        if (event.getItemStack().getItem() instanceof com.tacgear.BatonItem && main) {
+            event.setCanceled(true);
+            BatonMotion.hand(pose, buffers, light, player, right, partial);
+            return;
+        }
         if (event.getItemStack().getItem() instanceof com.tacgear.SapperShovelItem && main) {
             event.setCanceled(true);
             CampRender.shovelHand(pose, buffers, light, player, right, partial);

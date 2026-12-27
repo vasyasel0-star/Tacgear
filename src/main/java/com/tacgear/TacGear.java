@@ -48,6 +48,8 @@ public class TacGear {
 
     public static final RegistryObject<Item> SHOVEL = ITEMS.register("sapper_shovel", SapperShovelItem::new);
     public static final RegistryObject<Item> RADIO = ITEMS.register("radio", RadioItem::new);
+    public static final RegistryObject<Item> POLICE_SHIELD = ITEMS.register("police_shield", PoliceShieldItem::new);
+    public static final RegistryObject<Item> POLICE_BATON = ITEMS.register("police_baton", BatonItem::new);
 
     public static final RegistryObject<Block> KAZANOK_BLOCK = BLOCKS.register("kazanok", KazanokBlock::new);
     public static final RegistryObject<Item> KAZANOK =
@@ -75,32 +77,24 @@ public class TacGear {
                 ALL.add(ITEMS.register(set.id() + "_" + type.getName(), () -> new TacArmorItem(set, type)));
         TABS.register("main", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.tacgear"))
-                .icon(() -> new ItemStack(BACKPACK.get()))
+                .icon(() -> new ItemStack(piece(NATO, ArmorItem.Type.HELMET)))
                 .displayItems((params, out) -> {
-                    out.accept(BACKPACK.get());
-                    out.accept(MEDKIT.get());
-                    out.accept(BINOCULARS.get());
-                    out.accept(LIGHTER.get());
-                    out.accept(SHOVEL.get());
-                    out.accept(TOMAHAWK.get());
-                    out.accept(THROWING_KNIFE.get());
-                    out.accept(RADIO.get());
-                    out.accept(KAZANOK.get());
-                    out.accept(TENT.get());
-                })
-                .build());
-        armorTab("army", NATO, RU_EMR, RU_FORMA, UA_MM14, US_MARINE, BRITISH, GERMAN, FRENCH);
-        armorTab("camo", GHILLIE, GHILLIE_WINTER, FINN_SNIPER, FOREST, DESERT, ARCTIC, URBAN, BLACK_MULTICAM, NIGHT_OPS);
-        armorTab("special", SWAT, POLICE, FIREFIGHTER, EOD, JUGGERNAUT, TANKER, CHEM_LAB, RAD_SUIT);
-        armorTab("history", USSR_1941, USSR_PILOTKA, USSR_AFGHAN, WEHR_FIELD, WEHR_OFFICER, ZONE_WANDERER, TUNNEL_RANGER);
-    }
-
-    /** Ряд вкладки = 9 клеток: комплект, рюкзак в его расцветке, следующий комплект. */
-    private static void armorTab(String name, ArmorSet... sets) {
-        TABS.register(name, () -> CreativeModeTab.builder()
-                .title(Component.translatable("itemGroup.tacgear." + name))
-                .icon(() -> new ItemStack(piece(sets[0], ArmorItem.Type.HELMET)))
-                .displayItems((params, out) -> {
+                    // первый ряд: ровно 9 предметов снаряжения, чтобы комплекты ниже не съезжали
+                    for (RegistryObject<Item> gear : List.of(THROWING_KNIFE, TOMAHAWK, SHOVEL, MEDKIT, BINOCULARS,
+                            RADIO, LIGHTER, KAZANOK, TENT)) out.accept(gear.get());
+                    ArmorSet[] sets = {
+                            // армии мира
+                            NATO, US_MARINE, BRITISH, GERMAN, FRENCH, RU_EMR, RU_FORMA, UA_MM14,
+                            // камуфляж
+                            GHILLIE, GHILLIE_WINTER, FINN_SNIPER, FOREST, DESERT, ARCTIC, URBAN, BLACK_MULTICAM,
+                            // спецслужбы
+                            NIGHT_OPS, SWAT, POLICE, FIREFIGHTER, EOD, JUGGERNAUT, TANKER, CHEM_LAB, RAD_SUIT,
+                            PILOT, DIVER, PARATROOPER,
+                            // история и сталкеры
+                            USSR_1941, USSR_PILOTKA, USSR_AFGHAN, WEHR_FIELD, WEHR_OFFICER, ZONE_WANDERER, TUNNEL_RANGER,
+                            // космос
+                            COSMONAUT};
+                    // ряд = 9 клеток: комплект, рюкзак в расцветке первого, следующий комплект
                     for (int i = 0; i < sets.length; i++) {
                         for (ArmorItem.Type type : ArmorItem.Type.values()) out.accept(piece(sets[i], type));
                         if (i % 2 == 0) {
@@ -109,6 +103,8 @@ public class TacGear {
                             out.accept(bag);
                         }
                     }
+                    out.accept(POLICE_BATON.get());
+                    out.accept(POLICE_SHIELD.get());
                 })
                 .build());
     }

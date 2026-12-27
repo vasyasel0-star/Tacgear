@@ -107,7 +107,8 @@ public class TentBlock extends BaseEntityBlock {
                     })
                     .ifRight(ok -> server.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 0)));
             // forced: иначе игра не найдёт кровать при возрождении днём
-            server.setRespawnPosition(world.dimension(), pos, yaw, true, false);
+            // в Незере и Энде точку возрождения не ставим, как и кровать
+            if (world.dimensionType().bedWorks()) server.setRespawnPosition(world.dimension(), pos, yaw, true, false);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

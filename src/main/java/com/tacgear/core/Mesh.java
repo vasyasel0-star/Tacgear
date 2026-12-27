@@ -37,6 +37,9 @@ public final class Mesh {
     /** Расширяет бронежилет по ширине и толщине. */
     public float sx = 1, sz = 1;
 
+    /** Правый край камуфляжа в атласе: дальше лежит полупрозрачная полоска стекла. */
+    private static final float CAMO_U = 0.665f;
+
     /** Камуфляж накладывается в одном масштабе на все детали: 24 пикселя модели = вся текстура. */
     private void put(float[] p, float s, float t, Paint paint) {
         float len = (float) Math.sqrt(p[3] * p[3] + p[4] * p[4] + p[5] * p[5]);
@@ -66,7 +69,7 @@ public final class Mesh {
                 v = 0.05f + q[7] * 0.9f;
             } else if (paint == Paint.CAMO) {
                 float a = c[ui] / 24f, b = c[vi] / 24f;
-                u = 0.74f * (0.15f + 0.7f * (a - (float) Math.floor(a)) + (q[ui] - c[ui]) / 24f + du);
+                u = CAMO_U * (0.15f + 0.7f * (a - (float) Math.floor(a)) + (q[ui] - c[ui]) / 24f + du);
                 v = 0.15f + 0.7f * (b - (float) Math.floor(b)) + (q[vi] - c[vi]) / 24f + dv;
             } else {
                 u = 0.76f + q[6] * 0.22f;

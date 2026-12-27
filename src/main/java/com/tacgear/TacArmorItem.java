@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.common.ForgeMod;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -36,6 +37,12 @@ public class TacArmorItem extends ArmorItem {
     @Override
     public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
         Multimap<Attribute, AttributeModifier> base = super.getAttributeModifiers(slot, stack);
+        if (slot == getEquipmentSlot() && slot == EquipmentSlot.FEET && set == ArmorSet.DIVER) { // ласты
+            UUID fins = UUID.nameUUIDFromBytes("tacgear:fins".getBytes(StandardCharsets.UTF_8));
+            return ImmutableMultimap.<Attribute, AttributeModifier>builder().putAll(base)
+                    .put(ForgeMod.SWIM_SPEED.get(), new AttributeModifier(fins, "Fins", 0.5, AttributeModifier.Operation.MULTIPLY_TOTAL))
+                    .build();
+        }
         if (slot != getEquipmentSlot() || set != ArmorSet.JUGGERNAUT && set != ArmorSet.EOD) return base;
         UUID id = UUID.nameUUIDFromBytes(("tacgear:weight:" + slot.getName()).getBytes(StandardCharsets.UTF_8));
         return ImmutableMultimap.<Attribute, AttributeModifier>builder().putAll(base)
@@ -65,7 +72,7 @@ public class TacArmorItem extends ArmorItem {
         if (getType() == ArmorItem.Type.HELMET && Designs.hasLamp(set))
             lines.add(Component.translatable("tooltip.tacgear.lamp", Component.keybind("key.tacgear.lamp")));
         switch (set) {
-            case FIREFIGHTER, JUGGERNAUT, EOD, TANKER, CHEM_LAB, RAD_SUIT ->
+            case FIREFIGHTER, JUGGERNAUT, EOD, TANKER, CHEM_LAB, RAD_SUIT, PILOT, DIVER, PARATROOPER, COSMONAUT ->
                     lines.add(Component.translatable("tooltip.tacgear.set." + set.id()));
             default -> { }
         }
@@ -83,6 +90,8 @@ public class TacArmorItem extends ArmorItem {
                 if (model == null) model = MeshArmorModel.create(set, slot);
                 if (slot == EquipmentSlot.HEAD) model.lamp = lampOn(stack);
                 if (slot == EquipmentSlot.HEAD) model.gear = com.tacgear.client.GoggleState.progress(entity);
+                if (slot == EquipmentSlot.CHEST) model.backpack = entity instanceof net.minecraft.world.entity.player.Player wearer
+                        && !Back.get(wearer).isEmpty();
                 model.far = entity.distanceToSqr(net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) > 576;
                 model.hot = com.tacgear.client.Thermal.active() && entity != net.minecraft.client.Minecraft.getInstance().player;
                 return model;
