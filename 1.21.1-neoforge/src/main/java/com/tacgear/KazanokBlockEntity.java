@@ -1,5 +1,9 @@
 package com.tacgear;
 
+import net.minecraft.core.HolderLookup;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -8,7 +12,6 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CampfireCookingRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -29,7 +32,8 @@ public class KazanokBlockEntity extends BlockEntity {
 
     public Optional<CampfireCookingRecipe> recipe(ItemStack stack) {
         if (level == null || stack.isEmpty()) return Optional.empty();
-        return level.getRecipeManager().getRecipeFor(RecipeType.CAMPFIRE_COOKING, new SimpleContainer(stack), level);
+        return level.getRecipeManager().getRecipeFor(RecipeType.CAMPFIRE_COOKING, new SingleRecipeInput(stack), level)
+                .map(RecipeHolder::value);
     }
 
     boolean put(ItemStack held, boolean creative) {
@@ -53,7 +57,7 @@ public class KazanokBlockEntity extends BlockEntity {
             cooking = true;
             var recipe = be.recipe(raw);
             if (recipe.isPresent() && ++be.time[i] < recipe.get().getCookingTime()) continue;
-            ItemStack done = recipe.map(r -> r.assemble(new SimpleContainer(raw), level.registryAccess())).orElse(raw);
+            ItemStack done = recipe.map(r -> r.assemble(new SingleRecipeInput(raw), level.registryAccess())).orElse(raw);
             Containers.dropItemStack(level, pos.getX(), pos.getY() + 0.8, pos.getZ(), done);
             be.items.set(i, ItemStack.EMPTY);
             be.changed();
@@ -67,24 +71,24 @@ public class KazanokBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
         items.clear();
-        ContainerHelper.loadAllItems(tag, items);
+        ContainerHelper.loadAllItems(tag, items, registries);
         int[] saved = tag.getIntArray("time");
         System.arraycopy(saved, 0, time, 0, Math.min(saved.length, time.length));
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        ContainerHelper.saveAllItems(tag, items, true);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        ContainerHelper.saveAllItems(tag, items, true, registries);
         tag.putIntArray("time", time);
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        return saveWithoutMetadata();
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveWithoutMetadata(registries);
     }
 
     @Override

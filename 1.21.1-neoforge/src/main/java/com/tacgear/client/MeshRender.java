@@ -19,8 +19,8 @@ final class MeshRender {
         for (int i = 0; i < d.length; i += Geometry.STRIDE) {
             matrix.transformPosition(d[i], d[i + 1], d[i + 2], p);
             normal.transform(d[i + 5], d[i + 6], d[i + 7], n);
-            buffer.vertex(p.x, p.y, p.z, r, g, b, a, d[i + 3], d[i + 4], overlay,
-                    d[i + 8] > 0 ? 0xF000F0 : light, n.x, n.y, n.z);
+            buffer.addVertex(p.x, p.y, p.z).setColor(r, g, b, a).setUv(d[i + 3], d[i + 4]).setOverlay(overlay)
+                    .setLight(d[i + 8] > 0 ? 0xF000F0 : light).setNormal(n.x, n.y, n.z);
         }
     }
 }

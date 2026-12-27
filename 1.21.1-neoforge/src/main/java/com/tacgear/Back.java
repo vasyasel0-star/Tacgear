@@ -17,12 +17,13 @@ public final class Back {
     private static final String KEY = "tacgear_back";
 
     public static ItemStack get(Player player) {
-        return ItemStack.of(player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(KEY));
+        return ItemStack.parseOptional(player.registryAccess(),
+                player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(KEY));
     }
 
     public static void set(Player player, ItemStack stack) {
         CompoundTag root = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
-        root.put(KEY, stack.save(new CompoundTag()));
+        root.put(KEY, stack.saveOptional(player.registryAccess()));
         player.getPersistentData().put(Player.PERSISTED_NBT_TAG, root);
     }
 

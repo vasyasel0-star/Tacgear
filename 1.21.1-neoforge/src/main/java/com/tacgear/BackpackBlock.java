@@ -68,7 +68,7 @@ public class BackpackBlock extends BaseEntityBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof BackpackBlockEntity be) {
             player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new ShulkerBoxMenu(id, inventory, be.container()) {
                 @Override
@@ -82,7 +82,7 @@ public class BackpackBlock extends BaseEntityBlock {
 
     /** Сломал игрок: рюкзак с вещами сразу в руку, а если она занята, то в свободный слот. */
     @Override
-    public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof BackpackBlockEntity be) {
             if (player.getMainHandItem().isEmpty()) {
                 player.setItemInHand(InteractionHand.MAIN_HAND, be.bag());
@@ -95,7 +95,7 @@ public class BackpackBlock extends BaseEntityBlock {
                 }
             }
         }
-        super.playerWillDestroy(level, pos, state, player);
+        return super.playerWillDestroy(level, pos, state, player);
     }
 
     /** Взрыв или полный инвентарь: рюкзак выпадает на землю вместе с вещами. */
@@ -107,7 +107,7 @@ public class BackpackBlock extends BaseEntityBlock {
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
+    public ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {
         ItemStack stack = new ItemStack(this);
         if (level.getBlockEntity(pos) instanceof BackpackBlockEntity be)
             BackpackItem.setStyle(stack, BackpackItem.camo(be.bag()), BackpackItem.shape(be.bag()));

@@ -1,7 +1,8 @@
 package com.tacgear;
 
-import com.google.common.collect.ImmutableMultimap;
-import com.google.common.collect.Multimap;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -23,24 +24,18 @@ public class ThrowingItem extends Item {
     public final boolean axe;
 
     public ThrowingItem(boolean axe) {
-        super(new Properties().stacksTo(axe ? 4 : 8));
+        super(new Properties().stacksTo(axe ? 4 : 8).attributes(ItemAttributeModifiers.builder()
+                .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_ID, axe ? 7 : 4,
+                        AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                .add(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_ID, axe ? -2.8 : -1.8,
+                        AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                .build()));
         this.axe = axe;
     }
 
     /** Урон броска в корпус; в голову втрое больше. */
     public float throwDamage() {
         return axe ? 12 : 8;
-    }
-
-    @Override
-    public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
-        if (slot != EquipmentSlot.MAINHAND) return super.getDefaultAttributeModifiers(slot);
-        return ImmutableMultimap.<Attribute, AttributeModifier>builder()
-                .put(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Weapon modifier",
-                        axe ? 7 : 4, AttributeModifier.Operation.ADDITION))
-                .put(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Weapon modifier",
-                        axe ? -2.8 : -1.8, AttributeModifier.Operation.ADDITION))
-                .build();
     }
 
     /** Топором рубят дерево, ножом режут паутину. */
@@ -51,7 +46,7 @@ public class ThrowingItem extends Item {
     }
 
     @Override
-    public boolean isCorrectToolForDrops(BlockState state) {
+    public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) {
         return axe ? state.is(BlockTags.MINEABLE_WITH_AXE) : state.is(Blocks.COBWEB);
     }
 

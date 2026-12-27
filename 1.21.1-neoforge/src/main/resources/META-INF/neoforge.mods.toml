@@ -4,6 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="tacgear"
+enumExtensions="META-INF/enumextensions.json"
 version="1.10.2"
 displayName="Tactical Gear"
 authors="stx-mods"

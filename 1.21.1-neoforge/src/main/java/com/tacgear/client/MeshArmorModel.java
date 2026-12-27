@@ -52,7 +52,9 @@ public class MeshArmorModel extends HumanoidModel<LivingEntity> {
     }
 
     @Override
-    public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, float r, float g, float b, float a) {
+    public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, int color) {
+        float r = (color >> 16 & 255) / 255f, g = (color >> 8 & 255) / 255f, b = (color & 255) / 255f,
+                a = (color >>> 24) / 255f;
         pose.pushPose();
         if (young) {
             pose.translate(0, 0.75, 0);

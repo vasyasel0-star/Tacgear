@@ -132,9 +132,8 @@ public final class LighterRender {
 
     private static void vertex(PoseStack pose, VertexConsumer out, float x, float y, float z, float u, float v, float alpha) {
         Matrix4f m = pose.last().pose();
-        Matrix3f n = pose.last().normal();
-        out.vertex(m, x, y, z).color(1, 1, 1, Mth.clamp(alpha, 0, 1)).uv(u, v)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0).normal(n, 0, 1, 0).endVertex();
+        out.addVertex(m, x, y, z).setColor(1f, 1f, 1f, Mth.clamp(alpha, 0, 1)).setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(pose.last(), 0, 1, 0);
     }
 
     /** В инвентаре и на земле закрыта, в руке (вид со стороны) открыта и горит. */

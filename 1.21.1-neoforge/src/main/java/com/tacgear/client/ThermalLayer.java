@@ -22,6 +22,6 @@ public class ThermalLayer<T extends LivingEntity, M extends EntityModel<T>> exte
                        float partialTick, float age, float headYaw, float headPitch) {
         if (!Thermal.active() || entity == Minecraft.getInstance().player || entity.isInvisible() || entity instanceof ArmorStand) return;
         getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(Thermal.WHITE)),
-                0xF000F0, OverlayTexture.NO_OVERLAY, 1, 1, 1, 0.85f);
+                0xF000F0, OverlayTexture.NO_OVERLAY, 0xD9FFFFFF);
     }
 }

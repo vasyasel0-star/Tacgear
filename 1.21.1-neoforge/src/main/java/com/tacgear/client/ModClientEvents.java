@@ -55,9 +55,9 @@ public final class ModClientEvents {
     public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(ArmPoses::init);
         // кнопка настроек в списке модов
+        net.neoforged.neoforge.client.gui.IConfigScreenFactory config = (container, parent) -> new SettingsScreen(parent);
         net.neoforged.fml.ModList.get().getModContainerById(TacGear.ID).ifPresent(mod -> mod.registerExtensionPoint(
-                net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
-                () -> (net.neoforged.neoforge.client.gui.IConfigScreenFactory) (container, parent) -> new SettingsScreen(parent)));
+                net.neoforged.neoforge.client.gui.IConfigScreenFactory.class, config));
         // поднятый щит берёт из модели другое положение в руке
         event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(
                 com.tacgear.TacGear.POLICE_SHIELD.get(), net.minecraft.resources.ResourceLocation.withDefaultNamespace("blocking"),

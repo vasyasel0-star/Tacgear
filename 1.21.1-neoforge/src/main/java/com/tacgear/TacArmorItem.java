@@ -54,13 +54,14 @@ public class TacArmorItem extends ArmorItem {
     }
 
     public TacArmorItem(ArmorSet set, ArmorItem.Type type) {
-        super(new TacMaterial(set), type, new Properties());
+        super(TacMaterial.of(set), type, new Properties().durability(type.getDurability(15 + set.tier * 8)));
         this.set = set;
     }
 
     @Override
-    public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
-        return TacGear.ID + ":textures/armor/" + set.id() + ".png";
+    public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot,
+            net.minecraft.world.item.ArmorMaterial.Layer layer, boolean innerModel) {
+        return ResourceLocation.fromNamespaceAndPath(TacGear.ID, "textures/armor/" + set.id() + ".png");
     }
 
     @Override

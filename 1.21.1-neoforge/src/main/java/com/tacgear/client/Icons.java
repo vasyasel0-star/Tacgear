@@ -18,6 +18,6 @@ final class Icons {
         Matrix4f m = pose.last().pose();
         float[][] corners = {{0, 1, 0, 0}, {0, 0, 0, 1}, {1, 0, 1, 1}, {1, 1, 1, 0}};
         for (float[] c : corners)
-            out.vertex(m, c[0], c[1], 0.5f).color(255, 255, 255, 255).uv(c[2], c[3]).uv2(0xF000F0).endVertex();
+            out.addVertex(m, c[0], c[1], 0.5f).setColor(255, 255, 255, 255).setUv(c[2], c[3]).setLight(0xF000F0);
     }
 }

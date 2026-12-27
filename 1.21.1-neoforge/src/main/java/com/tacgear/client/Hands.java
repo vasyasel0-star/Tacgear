@@ -164,7 +164,8 @@ final class Hands {
     private static void vertex(PoseStack pose, VertexConsumer buffer, float[] at, float u, float v, int light, float[] n) {
         Vector3f p = pose.last().pose().transformPosition(at[0], at[1], at[2], new Vector3f());
         Vector3f q = pose.last().normal().transform(n[0], n[1], n[2], new Vector3f());
-        buffer.vertex(p.x, p.y, p.z, 1, 1, 1, 1, u, v, OverlayTexture.NO_OVERLAY, light, q.x, q.y, q.z);
+        buffer.addVertex(p.x, p.y, p.z).setColor(1f, 1f, 1f, 1f).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(light).setNormal(q.x, q.y, q.z);
     }
 
     private static void part(ModelPart part, PoseStack pose, VertexConsumer buffer, int light) {

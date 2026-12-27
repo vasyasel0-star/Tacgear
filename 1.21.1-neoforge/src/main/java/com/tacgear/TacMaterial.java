@@ -1,32 +1,47 @@
 package com.tacgear;
 
-import net.minecraft.core.registries.BuiltInRegistries;
 import com.tacgear.core.ArmorSet;
 import com.tacgear.core.Protection;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
-public record TacMaterial(ArmorSet set) implements ArmorMaterial {
-    private static int index(ArmorItem.Type type) {
-        return switch (type) { case HELMET -> 0; case CHESTPLATE -> 1; case LEGGINGS -> 2; case BOOTS -> 3; };
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+/** Материалы брони: в 1.21 это записи реестра. */
+public final class TacMaterial {
+    private TacMaterial() {}
+
+    static final DeferredRegister<ArmorMaterial> MATERIALS =
+            DeferredRegister.create(Registries.ARMOR_MATERIAL, TacGear.ID);
+    private static final Map<ArmorSet, Holder<ArmorMaterial>> ALL = new EnumMap<>(ArmorSet.class);
+
+    static {
+        for (ArmorSet set : ArmorSet.values()) ALL.put(set, MATERIALS.register(set.id(), () -> create(set)));
     }
-    @Override public int getDurabilityForType(ArmorItem.Type type) {
-        return new int[]{11, 16, 15, 13}[index(type)] * (15 + set.tier * 8);
+
+    static Holder<ArmorMaterial> of(ArmorSet set) {
+        return ALL.get(set);
     }
-    @Override public int getDefenseForType(ArmorItem.Type type) {
+
+    private static ArmorMaterial create(ArmorSet set) {
         Protection p = Protection.of(set);
-        return switch (type) { case HELMET -> p.helmet(); case CHESTPLATE -> p.chest(); case LEGGINGS -> p.legs(); case BOOTS -> p.boots(); };
+        Map<ArmorItem.Type, Integer> defense = new EnumMap<>(ArmorItem.Type.class);
+        defense.put(ArmorItem.Type.HELMET, p.helmet());
+        defense.put(ArmorItem.Type.CHESTPLATE, p.chest());
+        defense.put(ArmorItem.Type.LEGGINGS, p.legs());
+        defense.put(ArmorItem.Type.BOOTS, p.boots());
+        return new ArmorMaterial(defense, 12, SoundEvents.ARMOR_EQUIP_LEATHER,
+                () -> Ingredient.of(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("minecraft", set.craftItem))),
+                List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath(TacGear.ID, set.id()))),
+                p.toughness(), p.knockback());
     }
-    @Override public int getEnchantmentValue() { return 12; }
-    @Override public SoundEvent getEquipSound() { return SoundEvents.ARMOR_EQUIP_LEATHER; }
-    @Override public Ingredient getRepairIngredient() {
-        return Ingredient.of(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("minecraft", set.craftItem)));
-    }
-    @Override public String getName() { return TacGear.ID + ":" + set.id(); }
-    @Override public float getToughness() { return Protection.of(set).toughness(); }
-    @Override public float getKnockbackResistance() { return Protection.of(set).knockback(); }
 }

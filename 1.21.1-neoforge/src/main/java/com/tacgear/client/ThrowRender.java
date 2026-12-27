@@ -170,7 +170,8 @@ public final class ThrowRender {
 
     private static void put(PoseStack pose, VertexConsumer buffer, Vector3f at, float alpha) {
         Vector3f p = pose.last().pose().transformPosition(at, new Vector3f());
-        buffer.vertex(p.x, p.y, p.z, 0.92f, 0.95f, 1, alpha, 0.5f, 0.5f, OverlayTexture.NO_OVERLAY, 0xF000F0, 0, 1, 0);
+        buffer.addVertex(p.x, p.y, p.z).setColor(0.92f, 0.95f, 1f, alpha).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(0xF000F0).setNormal(0, 1, 0);
     }
 
     /** Брошенное оружие: кувыркается в полёте, воткнувшись замирает лезвием вперёд. */

@@ -1,5 +1,7 @@
 package com.tacgear;
 
+import net.minecraft.world.ItemInteractionResult;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -87,22 +89,24 @@ public class KazanokBlock extends BaseEntityBlock {
      * Чтобы перенести котелок, его просто ломают.
      */
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!(level.getBlockEntity(pos) instanceof KazanokBlockEntity be)) return InteractionResult.PASS;
-        ItemStack held = player.getItemInHand(hand);
-        if (held.isEmpty()) {
-            if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-            if (!state.getValue(LIT)) return InteractionResult.PASS;
-            if (!level.isClientSide) {
-                level.setBlock(pos, state.setValue(LIT, false), 3);
-                level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 1.2f);
-            }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!player.getMainHandItem().isEmpty() || !state.getValue(LIT)) return InteractionResult.PASS;
+        if (!level.isClientSide) {
+            level.setBlock(pos, state.setValue(LIT, false), 3);
+            level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 1.2f);
         }
-        if (be.recipe(held).isEmpty()) return InteractionResult.PASS;
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player,
+                                              InteractionHand hand, BlockHitResult hit) {
+        if (held.isEmpty()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (!(level.getBlockEntity(pos) instanceof KazanokBlockEntity be) || be.recipe(held).isEmpty())
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (!level.isClientSide && be.put(held, player.getAbilities().instabuild))
             level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.3f, 1.4f);
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
     /** Разжигание зажигалкой из мода, огнивом или огненным шаром. Регистрируется в TacGear. */
@@ -126,7 +130,7 @@ public class KazanokBlock extends BaseEntityBlock {
             level.setBlock(pos, state.setValue(LIT, true), 3);
             level.playSound(null, pos, lighter ? ModSounds.LIGHTER_STRIKE.get()
                     : charge ? SoundEvents.FIRECHARGE_USE : SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.9f, 1);
-            if (flint) held.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(event.getHand()));
+            if (flint) held.hurtAndBreak(1, player, net.minecraft.world.entity.LivingEntity.getSlotForHand(event.getHand()));
             else if (charge && !player.getAbilities().instabuild) held.shrink(1);
         }
     }

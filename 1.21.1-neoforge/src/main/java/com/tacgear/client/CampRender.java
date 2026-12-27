@@ -137,13 +137,23 @@ public final class CampRender {
     }
 
     static BlockEntityRenderer<TentBlockEntity> tent() {
-        return (be, partial, pose, buffers, light, overlay) -> {
-            pose.pushPose();
-            pose.translate(0.5f, 0, 0.5f);
-            pose.mulPose(Axis.YP.rotationDegrees(180 - be.getBlockState().getValue(TentBlock.FACING).toYRot()));
-            pose.scale(1, -1, -1);
-            mesh(pose, buffers, light, overlay, "tent");
-            pose.popPose();
+        return new BlockEntityRenderer<TentBlockEntity>() {
+            @Override
+            public void render(TentBlockEntity be, float partial, PoseStack pose, MultiBufferSource buffers,
+                               int light, int overlay) {
+                pose.pushPose();
+                pose.translate(0.5f, 0, 0.5f);
+                pose.mulPose(Axis.YP.rotationDegrees(180 - be.getBlockState().getValue(TentBlock.FACING).toYRot()));
+                pose.scale(1, -1, -1);
+                mesh(pose, buffers, light, overlay, "tent");
+                pose.popPose();
+            }
+
+            /** Палатка больше одного блока. */
+            @Override
+            public net.minecraft.world.phys.AABB getRenderBoundingBox(TentBlockEntity be) {
+                return new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(2);
+            }
         };
     }
 
@@ -212,24 +222,24 @@ public final class CampRender {
     /** Огонь ванильного костра: два скрещённых квадрата с анимированной текстурой из атласа блоков. */
     private static void campfire(PoseStack pose, MultiBufferSource buffers) {
         TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                .apply(new ResourceLocation("block/campfire_fire"));
+                .apply(ResourceLocation.withDefaultNamespace("block/campfire_fire"));
         VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
         for (int turn = 0; turn < 2; turn++) {
             pose.pushPose();
             pose.mulPose(Axis.YP.rotationDegrees(45 + turn * 90));
             Matrix4f m = pose.last().pose();
-            Matrix3f n = pose.last().normal();
+            PoseStack.Pose last = pose.last();
             float w = 0.34f, low = 0.03f, high = 0.54f;
-            vertex(out, m, n, -w, high, sprite.getU0(), sprite.getV0());
-            vertex(out, m, n, -w, low, sprite.getU0(), sprite.getV1());
-            vertex(out, m, n, w, low, sprite.getU1(), sprite.getV1());
-            vertex(out, m, n, w, high, sprite.getU1(), sprite.getV0());
+            vertex(out, m, last, -w, high, sprite.getU0(), sprite.getV0());
+            vertex(out, m, last, -w, low, sprite.getU0(), sprite.getV1());
+            vertex(out, m, last, w, low, sprite.getU1(), sprite.getV1());
+            vertex(out, m, last, w, high, sprite.getU1(), sprite.getV0());
             pose.popPose();
         }
     }
 
-    private static void vertex(VertexConsumer out, Matrix4f m, Matrix3f n, float x, float y, float u, float v) {
-        out.vertex(m, x, y, 0).color(255, 255, 255, 255).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(0xF000F0).normal(n, 0, 1, 0).endVertex();
+    private static void vertex(VertexConsumer out, Matrix4f m, PoseStack.Pose last, float x, float y, float u, float v) {
+        out.addVertex(m, x, y, 0).setColor(255, 255, 255, 255).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(0xF000F0).setNormal(last, 0, 1, 0);
     }
 }

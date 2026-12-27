@@ -36,7 +36,7 @@ final class WeaponTriggers {
             hold(level, weapon.held);
             click(level, pos, SoundEvents.STONE_BUTTON_CLICK_ON);
         } else if (block instanceof LeverBlock lever) {
-            lever.pull(state, level, pos);
+            lever.pull(state, level, pos, null);
             click(level, pos, SoundEvents.LEVER_CLICK);
         } else if (block instanceof DoorBlock door && state.is(BlockTags.WOODEN_DOORS)) {
             door.setOpen(player, level, state, pos, !state.getValue(DoorBlock.OPEN));
@@ -59,7 +59,7 @@ final class WeaponTriggers {
         if (!level.isLoaded(pos)) return;
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof ButtonBlock button) {
-            if (!state.getValue(ButtonBlock.POWERED)) button.press(state, level, pos);
+            if (!state.getValue(ButtonBlock.POWERED)) button.press(state, level, pos, null);
         } else if (state.getBlock() instanceof BasePressurePlateBlock) {
             BlockState down = state.hasProperty(BlockStateProperties.POWERED)
                     ? state.setValue(BlockStateProperties.POWERED, true)

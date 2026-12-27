@@ -69,11 +69,15 @@ public class TacGear {
             () -> EntityType.Builder.<ThrownWeapon>of(ThrownWeapon::new, MobCategory.MISC).sized(0.35f, 0.35f)
                     .clientTrackingRange(6).updateInterval(20).build("thrown_weapon"));
 
+    /** В 1.21 есть ещё тип BODY (для животных), он нам не нужен. */
+    private static final ArmorItem.Type[] TYPES = {ArmorItem.Type.HELMET, ArmorItem.Type.CHESTPLATE,
+            ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS};
+
     static List<Supplier<Item>> armor() { return ALL; }
 
     static {
         for (ArmorSet set : ArmorSet.values())
-            for (ArmorItem.Type type : ArmorItem.Type.values())
+            for (ArmorItem.Type type : TYPES)
                 ALL.add(ITEMS.register(set.id() + "_" + type.getName(), () -> new TacArmorItem(set, type)));
         TABS.register("main", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.tacgear"))
@@ -97,10 +101,10 @@ public class TacGear {
                     // по девять комплектов в ряд: шлемы, под ними куртки, штаны и обувь
                     int inRows = sets.length / 9 * 9;
                     for (int start = 0; start < inRows; start += 9)
-                        for (ArmorItem.Type type : ArmorItem.Type.values())
+                        for (ArmorItem.Type type : TYPES)
                             for (int i = start; i < start + 9; i++) out.accept(piece(sets[i], type));
                     for (int i = inRows; i < sets.length; i++)
-                        for (ArmorItem.Type type : ArmorItem.Type.values()) out.accept(piece(sets[i], type));
+                        for (ArmorItem.Type type : TYPES) out.accept(piece(sets[i], type));
                     ItemStack bag = new ItemStack(BACKPACK.get());
                     BackpackItem.setStyle(bag, "forest", 0);
                     out.accept(bag);
@@ -112,12 +116,13 @@ public class TacGear {
     }
 
     private static Item piece(ArmorSet set, ArmorItem.Type type) {
-        return ALL.get(set.ordinal() * ArmorItem.Type.values().length + type.ordinal()).get();
+        return ALL.get(set.ordinal() * TYPES.length + type.ordinal()).get();
     }
 
     public TacGear(IEventBus bus, net.neoforged.fml.ModContainer container) {
         container.registerConfig(
                 net.neoforged.fml.config.ModConfig.Type.CLIENT, Settings.SPEC);
+        TacMaterial.MATERIALS.register(bus);
         BLOCKS.register(bus);
         ENTITIES.register(bus);
         BLOCK_ENTITIES.register(bus);

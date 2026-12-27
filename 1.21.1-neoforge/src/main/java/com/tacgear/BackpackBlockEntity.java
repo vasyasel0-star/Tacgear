@@ -1,5 +1,7 @@
 package com.tacgear;
 
+import net.minecraft.core.HolderLookup;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -39,27 +41,27 @@ public class BackpackBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("Bag", bag.save(new CompoundTag()));
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.put("Bag", bag.saveOptional(registries));
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
         if (tag.contains("Bag")) {
-            bag = ItemStack.of(tag.getCompound("Bag"));
+            bag = ItemStack.parseOptional(registries, tag.getCompound("Bag"));
             container = null;
         }
     }
 
     /** Клиенту нужен только внешний вид, без содержимого. */
     @Override
-    public CompoundTag getUpdateTag() {
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         ItemStack look = new ItemStack(TacGear.BACKPACK.get());
         BackpackItem.setStyle(look, BackpackItem.camo(bag), BackpackItem.shape(bag));
         CompoundTag tag = new CompoundTag();
-        tag.put("Bag", look.save(new CompoundTag()));
+        tag.put("Bag", look.saveOptional(registries));
         return tag;
     }
 

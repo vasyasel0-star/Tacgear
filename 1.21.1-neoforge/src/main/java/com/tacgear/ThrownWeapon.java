@@ -68,19 +68,19 @@ public class ThrownWeapon extends AbstractArrow {
     }
 
     public ThrownWeapon(Level level, LivingEntity owner, ItemStack stack, int slot) {
-        super(TacGear.THROWN.get(), owner, level);
+        super(TacGear.THROWN.get(), owner, level, stack.copyWithCount(1), null);
         entityData.set(ITEM, stack.copyWithCount(1));
         this.slot = slot;
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(ITEM, ItemStack.EMPTY);
-        entityData.define(STUCK, -1);
-        entityData.define(OFFSET, new Vector3f());
-        entityData.define(YAW, 0f);
-        entityData.define(PITCH, 0f);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ITEM, ItemStack.EMPTY);
+        builder.define(STUCK, -1);
+        builder.define(OFFSET, new Vector3f());
+        builder.define(YAW, 0f);
+        builder.define(PITCH, 0f);
     }
 
     public boolean axe() {
@@ -135,8 +135,8 @@ public class ThrownWeapon extends AbstractArrow {
     }
 
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
-        if (entityData.get(STUCK) < 0) super.lerpTo(x, y, z, yRot, xRot, steps, teleport);
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        if (entityData.get(STUCK) < 0) super.lerpTo(x, y, z, yRot, xRot, steps);
     }
 
     /** Оружие летит и втыкается молча: слышно только замах и бросок. */
@@ -150,7 +150,7 @@ public class ThrownWeapon extends AbstractArrow {
         BlockPos pos = result.getBlockPos();
         BlockState block = level().getBlockState(pos);
         // топор разбивает стекло и летит дальше
-        if (axe() && (block.is(Tags.Blocks.GLASS) || block.is(Tags.Blocks.GLASS_PANES))
+        if (axe() && (block.is(Tags.Blocks.GLASS_BLOCKS) || block.is(Tags.Blocks.GLASS_PANES))
                 && getOwner() instanceof Player player && player.mayBuild()) {
             if (level().isClientSide) return;
             if (level().mayInteract(player, pos)) {
@@ -254,6 +254,11 @@ public class ThrownWeapon extends AbstractArrow {
     }
 
     @Override
+    protected ItemStack getDefaultPickupItem() {
+        return new ItemStack(TacGear.TOMAHAWK.get());
+    }
+
+    @Override
     protected SoundEvent getDefaultHitGroundSoundEvent() {
         return ModSounds.HIT_WOOD.get();
     }
@@ -266,7 +271,7 @@ public class ThrownWeapon extends AbstractArrow {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.put("Weapon", entityData.get(ITEM).save(new CompoundTag()));
+        tag.put("Weapon", entityData.get(ITEM).saveOptional(registryAccess()));
         tag.putBoolean("Spent", spent);
         tag.putInt("Slot", slot);
         tag.putInt("Age", age);
@@ -276,7 +281,7 @@ public class ThrownWeapon extends AbstractArrow {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        entityData.set(ITEM, ItemStack.of(tag.getCompound("Weapon")));
+        entityData.set(ITEM, ItemStack.parseOptional(registryAccess(), tag.getCompound("Weapon")));
         spent = tag.getBoolean("Spent");
         slot = tag.getInt("Slot");
         age = tag.getInt("Age");
