@@ -9,9 +9,11 @@
     }
   ],
   "result": {
-    "nbt": {
-      "Style": "paratrooper"
-    },
-    "id": "tacgear:parachute"
+    "id": "tacgear:parachute",
+    "components": {
+      "minecraft:custom_data": {
+        "Style": "paratrooper"
+      }
+    }
   }
 }

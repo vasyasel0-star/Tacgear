@@ -1,88 +1,61 @@
-# Tactical Gear (Forge 1.20.1)
-## Получить jar
-1. Создайте репозиторий на GitHub и загрузите содержимое этой папки (вместе с .github).
-2. Вкладка Actions -> Build mod -> дождитесь зелёной галочки.
-3. Внизу страницы запуска скачайте артефакт tacgear-jar и положите jar в папку mods.
+# Tactical Gear
 
-## Перенос на другие версии
-core/ не зависит от Minecraft. Переписывать нужно остальные классы (особенно client/MeshArmorModel), gradle.properties, mods.toml и пути/формат data.
+A Minecraft mod that adds military armor and field equipment, with **37 armor sets** ranging from modern armies to cosmonauts and stalkers.
 
-## Версия 1.9.0
-- Настройки: Моды → Tactical Gear → «Настройки» (громкость дыхания, запотевание, тряска камеры, купол от первого лица).
-- Новый комплект ВДВ: голубой берет, тельняшка, камуфляж, берцы.
-- Парашют — отдельный предмет для слота спины, расцветка выбирается кнопкой «+» в креативе.
-- Парашют-крыло: R раскрывает (от 3 блоков над землёй), присед (Shift) складывает. Сам он не раскрывается.
-- В меню креатива один рюкзак; комплекты расположены столбиками по девять.
+## Armor with special features
 
-## Версия 1.8.0
-- Новые комплекты: лётчик, водолаз (бесконечное дыхание под водой, ласты ускоряют плавание), десантник (парашют).
-- Полицейский щит и дубинка с замедлением.
-- Исправлены светлые пятна на костюмах, выступающие углы головы под касками, «летающие» ремешки и канты.
-- Белые детали формы больше не светятся в темноте. Под рюкзаком снаряжение на спине скрывается.
+### Thermal vision
+- US Marine MARPAT
+- Desert Ranger
+- Arctic Unit
+- Black Multicam
+- Urban Operator
+- Night Ops
 
-## Версия 1.7.1
-- Стойка с ножом по настройкам из редактора. Нож закреплён в руке. Два удара: укол и взмах слева направо.
-- Мод стал легче: уменьшена и пережата графика.
+### Helmet lamp
+- SWAT
+- Firefighter: the full set is fire resistant
+- EOD Bomb Suit: the full set greatly reduces explosion damage, but slows you down
+- Radiation Suit: the full set protects against wither (radiation)
+- Tunnel Ranger: also has a gas mask
+- Zone Wanderer: also has a gas mask and a wrist device
 
-## Версия 1.7.0
-- Горизонтальный удар лопатой замедлен до 75% прежней скорости.
-- Томагавк и метательный нож: два удара в ближнем бою, томагавк рубит дерево.
-- Бросок как в RDR 2: держать R (прицел) и нажать атаку. Отпустить R — отмена. В голову урон втрое больше.
-- Оружие втыкается в блоки и тела; подбирается, если пройти рядом (из живой цели — вприсядку вплотную).
+### Wrist device (time and coordinates)
+- Zone Wanderer
 
-## Версия 1.6.6
-- При ударах руки ближе к телу.
+### Protection
+- Juggernaut: the full set grants Resistance and blast protection, but slows you down
+- Tank Crew: the full set reduces fire damage
+- Lab Chem Suit: the full set protects against poison
 
-## Версия 1.6.5
-- Звук взмаха лопатой из присланной записи.
+### Water, sky and space
+- Diver: the full set lets you breathe underwater, fins make you swim faster
+- Cosmonaut: the full set lets you breathe underwater and softens falls
+- Pilot: the full set softens elytra collisions
+- Paratrooper: jump outfit, the parachute is equipped separately
+- VDV: blue beret and striped shirt, the parachute is equipped separately
 
-## Версия 1.6.4
-- Укол тоже двумя руками, звук замаха, черенок не торчит сквозь руку.
+## Armor without special features
 
-## Версия 1.6.3
-- Обратный мах лопатой двумя руками (если вторая рука свободна).
+- **Modern armies:** NATO Multicam, British MTP, German Flecktarn, French CE, Russian Ratnik, Russian Field Uniform, Ukrainian MM-14
+- **Camouflage:** Woodland, Ghillie Suit, Winter Ghillie, Finnish Sniper
+- **Police:** US Police
+- **History:** USSR 1941, USSR Side Cap, USSR Afghanka, German Field 1940, German Officer 1940
 
-## Версия 1.6.2
-- Удары лопатой резче и быстрее, толчок камеры, свист и остановка лопаты при попадании.
+## Weapons and gear
 
-## Версия 1.6.1
-- Лопата «штыковой бой»: укол лотком вперёд и быстрый обратный мах наотмашь. Лопата крупнее и длиннее.
+Throwing knife, tomahawk, sapper shovel, police shield and baton, parachute, tactical backpack, radio, binoculars, medkit, army lighter, camp cooking pot and tent.
 
-## Версия 1.6.0
-- Лопата: два чередующихся удара (косой и сверху), новое копание, хват от третьего лица.
-- Котелок: огонь как у костра, ставится потушенным; зажечь — зажигалкой, огнивом или огненным шаром, потушить — пустой рукой, чтобы перенести, сломать рукой (палатку тоже).
-- Палатка: в ней спят, как в кровати.
-- Налобный фонарь убран, в рецептах шлемов вместо него морской фонарь.
-- Бинокль: новый прицел, колёсико меняет увеличение (4x/7x/12x).
-- Клавиши G, H, V не пишут ошибки без брони мода.
-- Мод легче: сжаты текстуры и звуки.
+## Versions
 
-- Исправлен хват лопаты от третьего лица, копание вдвое медленнее и без быстрых ванильных взмахов.
+| Minecraft | Loader |
+|---|---|
+| 1.19.2 | Forge |
+| 1.20.1 | Forge |
+| 1.21.1 | NeoForge |
 
-## Версия 1.5.9
-- Аптечка: руки сгибаются в локтях, аптечка стоит сверху на левой руке (и в анимации, и просто в руке), на крышке белый плюс, правая сгибается и выпрямляется по ходу действий.
-- Колпачок шприца срывается о край аптечки и падает на землю.
-- Новая модель шприца, укол в левую руку за кадром.
-- Укол на полсекунды дольше (всё лечение около 5,5 секунды).
+The mod is required on both the client and the server.
 
-## Версия 1.5
-- Боевой нож удалён.
-- Новая аптечка на молнии с начинкой и анимация укола на ходу (ПКМ держать около 4,5 секунды).
-- Звуки из записей CC0 (github.com/Robj1925/free-sfx-library); горение зажигалки сделано из присланной записи.
+## License
 
-## Версия 1.4
-- Наручный прибор: рука сгибается и поворачивается к глазам.
-- Армейская зажигалка: светит в руке, поджигает блоки, костры, свечи, TNT, криперов и мобов, не изнашивается.
-  Рецепт (по строкам): пусто+кремень / железо+нить / железо+железо.
-
-## Версия 1.3
-- Аптечка: держите ПКМ.
-- Наручный прибор (броня бродяги Зоны): клавиша V.
-- Дыхание и запотевание в противогазах.
-- Джаггернаут и сапёр: каждая часть замедляет на 6%.
-- Снаряжение изредка встречается в сундуках деревень и данжей (в новых сундуках).
-
-## Версия 1.1
-- Рюкзак: в инвентаре положите его в дополнительный слот возле персонажа.
-- Тепловизор: клавиша G. Шлемы: US Marine, Arctic, Black Multicam, Night Ops, Desert, Urban.
-- С шейдерами Oculus зелёный фильтр может не работать.
+Released under the [MIT License](LICENSE).
