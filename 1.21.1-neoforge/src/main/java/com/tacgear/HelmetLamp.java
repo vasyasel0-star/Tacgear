@@ -1,5 +1,6 @@
 package com.tacgear;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
@@ -7,7 +8,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.event.tick;
 import net.neoforged.bus.api.SubscribeEvent;
 
 /** Динамический свет фонаря и зажигалки: невидимый блок света следует за головой игрока. */
@@ -35,9 +35,9 @@ public final class HelmetLamp {
     }
 
     @SubscribeEvent
-    public static void tick(TickEvent.PlayerTickEvent event) {
-        Player p = event.player;
-        if (event.phase != TickEvent.Phase.END || p.level().isClientSide || !isOn(p)) return;
+    public static void tick(PlayerTickEvent.Post event) {
+        Player p = event.getEntity();
+        if (p.level().isClientSide || !isOn(p)) return;
         Level level = p.level();
         BlockPos pos = lightPos(level, p);
         if (pos == null || level.getBlockState(pos).is(TacGear.LAMP_LIGHT.get())) return;

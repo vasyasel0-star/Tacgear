@@ -1,5 +1,6 @@
 package com.tacgear;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import com.tacgear.core.ArmorSet;
 import com.tacgear.core.Protection;
 import net.minecraft.resources.ResourceLocation;
@@ -8,7 +9,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraftforge.registries.ForgeRegistries;
 
 public record TacMaterial(ArmorSet set) implements ArmorMaterial {
     private static int index(ArmorItem.Type type) {
@@ -24,7 +24,7 @@ public record TacMaterial(ArmorSet set) implements ArmorMaterial {
     @Override public int getEnchantmentValue() { return 12; }
     @Override public SoundEvent getEquipSound() { return SoundEvents.ARMOR_EQUIP_LEATHER; }
     @Override public Ingredient getRepairIngredient() {
-        return Ingredient.of(ForgeRegistries.ITEMS.getValue(ResourceLocation.fromNamespaceAndPath("minecraft", set.craftItem)));
+        return Ingredient.of(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("minecraft", set.craftItem)));
     }
     @Override public String getName() { return TacGear.ID + ":" + set.id(); }
     @Override public float getToughness() { return Protection.of(set).toughness(); }

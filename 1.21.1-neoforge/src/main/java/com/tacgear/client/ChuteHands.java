@@ -1,5 +1,6 @@
 package com.tacgear.client;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.tacgear.Abilities;
@@ -19,7 +20,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
-import net.neoforged.neoforge.event.tick;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.Mod;
@@ -53,9 +53,9 @@ public final class ChuteHands {
     }
 
     @SubscribeEvent
-    public static void tick(TickEvent.ClientTickEvent event) {
+    public static void tick(ClientTickEvent.Post event) {
         LocalPlayer p = Minecraft.getInstance().player;
-        if (event.phase != TickEvent.Phase.END || Minecraft.getInstance().isPaused()) return;
+        if (Minecraft.getInstance().isPaused()) return;
         open = p != null && Abilities.chuteOpen(p) ? Math.min(open + 1, 10) : 0;
     }
 

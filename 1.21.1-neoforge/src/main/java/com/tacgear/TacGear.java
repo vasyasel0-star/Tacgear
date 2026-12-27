@@ -1,5 +1,7 @@
 package com.tacgear;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import java.util.function.Supplier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import com.tacgear.core.ArmorSet;
@@ -16,9 +18,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,51 +26,51 @@ import java.util.List;
 @Mod(TacGear.ID)
 public class TacGear {
     public static final String ID = "tacgear";
-    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(BuiltInRegistries.ITEM, ID);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
-    private static final List<RegistryObject<Item>> ALL = new ArrayList<>();
+    private static final List<Supplier<Item>> ALL = new ArrayList<>();
 
-    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, ID);
+    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(BuiltInRegistries.BLOCK, ID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
-            DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, ID);
-    public static final RegistryObject<Block> BACKPACK_BLOCK = BLOCKS.register("backpack", BackpackBlock::new);
-    public static final RegistryObject<Item> BACKPACK =
+            DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, ID);
+    public static final Supplier<Block> BACKPACK_BLOCK = BLOCKS.register("backpack", BackpackBlock::new);
+    public static final Supplier<Item> BACKPACK =
             ITEMS.register("backpack", () -> new BackpackItem(BACKPACK_BLOCK.get()));
-    public static final RegistryObject<Item> PARACHUTE = ITEMS.register("parachute", ParachuteItem::new);
-    public static final RegistryObject<BlockEntityType<BackpackBlockEntity>> BACKPACK_ENTITY = BLOCK_ENTITIES.register("backpack",
+    public static final Supplier<Item> PARACHUTE = ITEMS.register("parachute", ParachuteItem::new);
+    public static final Supplier<BlockEntityType<BackpackBlockEntity>> BACKPACK_ENTITY = BLOCK_ENTITIES.register("backpack",
             () -> BlockEntityType.Builder.of(BackpackBlockEntity::new, BACKPACK_BLOCK.get()).build(null));
 
-    public static final RegistryObject<Block> LAMP_LIGHT = BLOCKS.register("lamp_light", LampLightBlock::new);
-    public static final RegistryObject<Item> MEDKIT = ITEMS.register("medkit", MedkitItem::new);
+    public static final Supplier<Block> LAMP_LIGHT = BLOCKS.register("lamp_light", LampLightBlock::new);
+    public static final Supplier<Item> MEDKIT = ITEMS.register("medkit", MedkitItem::new);
 
-    public static final RegistryObject<Item> BINOCULARS = ITEMS.register("binoculars", BinocularItem::new);
+    public static final Supplier<Item> BINOCULARS = ITEMS.register("binoculars", BinocularItem::new);
 
-    public static final RegistryObject<Item> LIGHTER = ITEMS.register("lighter", LighterItem::new);
+    public static final Supplier<Item> LIGHTER = ITEMS.register("lighter", LighterItem::new);
 
-    public static final RegistryObject<Item> SHOVEL = ITEMS.register("sapper_shovel", SapperShovelItem::new);
-    public static final RegistryObject<Item> RADIO = ITEMS.register("radio", RadioItem::new);
-    public static final RegistryObject<Item> POLICE_SHIELD = ITEMS.register("police_shield", PoliceShieldItem::new);
-    public static final RegistryObject<Item> POLICE_BATON = ITEMS.register("police_baton", BatonItem::new);
+    public static final Supplier<Item> SHOVEL = ITEMS.register("sapper_shovel", SapperShovelItem::new);
+    public static final Supplier<Item> RADIO = ITEMS.register("radio", RadioItem::new);
+    public static final Supplier<Item> POLICE_SHIELD = ITEMS.register("police_shield", PoliceShieldItem::new);
+    public static final Supplier<Item> POLICE_BATON = ITEMS.register("police_baton", BatonItem::new);
 
-    public static final RegistryObject<Block> KAZANOK_BLOCK = BLOCKS.register("kazanok", KazanokBlock::new);
-    public static final RegistryObject<Item> KAZANOK =
+    public static final Supplier<Block> KAZANOK_BLOCK = BLOCKS.register("kazanok", KazanokBlock::new);
+    public static final Supplier<Item> KAZANOK =
             ITEMS.register("kazanok", () -> new CampBlockItem(KAZANOK_BLOCK.get(), "kazanok"));
-    public static final RegistryObject<BlockEntityType<KazanokBlockEntity>> KAZANOK_ENTITY = BLOCK_ENTITIES.register("kazanok",
+    public static final Supplier<BlockEntityType<KazanokBlockEntity>> KAZANOK_ENTITY = BLOCK_ENTITIES.register("kazanok",
             () -> BlockEntityType.Builder.of(KazanokBlockEntity::new, KAZANOK_BLOCK.get()).build(null));
 
-    public static final RegistryObject<Block> TENT_BLOCK = BLOCKS.register("tent", TentBlock::new);
-    public static final RegistryObject<Item> TENT = ITEMS.register("tent", () -> new CampBlockItem(TENT_BLOCK.get(), "tent"));
-    public static final RegistryObject<BlockEntityType<TentBlockEntity>> TENT_ENTITY = BLOCK_ENTITIES.register("tent",
+    public static final Supplier<Block> TENT_BLOCK = BLOCKS.register("tent", TentBlock::new);
+    public static final Supplier<Item> TENT = ITEMS.register("tent", () -> new CampBlockItem(TENT_BLOCK.get(), "tent"));
+    public static final Supplier<BlockEntityType<TentBlockEntity>> TENT_ENTITY = BLOCK_ENTITIES.register("tent",
             () -> BlockEntityType.Builder.of(TentBlockEntity::new, TENT_BLOCK.get()).build(null));
 
-    private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ID);
-    public static final RegistryObject<Item> TOMAHAWK = ITEMS.register("tomahawk", () -> new ThrowingItem(true));
-    public static final RegistryObject<Item> THROWING_KNIFE = ITEMS.register("throwing_knife", () -> new ThrowingItem(false));
-    public static final RegistryObject<EntityType<ThrownWeapon>> THROWN = ENTITIES.register("thrown_weapon",
+    private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, ID);
+    public static final Supplier<Item> TOMAHAWK = ITEMS.register("tomahawk", () -> new ThrowingItem(true));
+    public static final Supplier<Item> THROWING_KNIFE = ITEMS.register("throwing_knife", () -> new ThrowingItem(false));
+    public static final Supplier<EntityType<ThrownWeapon>> THROWN = ENTITIES.register("thrown_weapon",
             () -> EntityType.Builder.<ThrownWeapon>of(ThrownWeapon::new, MobCategory.MISC).sized(0.35f, 0.35f)
                     .clientTrackingRange(6).updateInterval(20).build("thrown_weapon"));
 
-    static List<RegistryObject<Item>> armor() { return ALL; }
+    static List<Supplier<Item>> armor() { return ALL; }
 
     static {
         for (ArmorSet set : ArmorSet.values())
@@ -81,7 +81,7 @@ public class TacGear {
                 .icon(() -> new ItemStack(piece(NATO, ArmorItem.Type.HELMET)))
                 .displayItems((params, out) -> {
                     // первый ряд: ровно 9 предметов снаряжения, чтобы комплекты ниже не съезжали
-                    for (RegistryObject<Item> gear : List.of(THROWING_KNIFE, TOMAHAWK, SHOVEL, MEDKIT, BINOCULARS,
+                    for (Supplier<Item> gear : List.of(THROWING_KNIFE, TOMAHAWK, SHOVEL, MEDKIT, BINOCULARS,
                             RADIO, LIGHTER, KAZANOK, TENT)) out.accept(gear.get());
                     ArmorSet[] sets = {
                             // армии мира

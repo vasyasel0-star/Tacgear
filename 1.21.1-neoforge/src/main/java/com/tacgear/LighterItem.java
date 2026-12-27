@@ -1,5 +1,6 @@
 package com.tacgear;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import com.tacgear.client.LighterRender;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
@@ -24,7 +25,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.event.tick;
 import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.Map;
@@ -59,9 +59,9 @@ public class LighterItem extends Item {
         private Events() {}
 
         @SubscribeEvent
-        public static void tick(TickEvent.PlayerTickEvent event) {
-            Player p = event.player;
-            if (event.phase != TickEvent.Phase.END || p.level().isClientSide) return;
+        public static void tick(PlayerTickEvent.Post event) {
+            Player p = event.getEntity();
+            if (p.level().isClientSide) return;
             int held = HELD.getOrDefault(p, 0);
             if (p.isAlive() && !p.isSpectator() && holds(p)) {
                 if (held == 0) play(p, ModSounds.LIGHTER_OPEN.get(), 0.9f);

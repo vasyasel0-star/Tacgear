@@ -1,5 +1,6 @@
 package com.tacgear;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import com.tacgear.core.ArmorSet;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -13,7 +14,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.event.tick;
 import net.neoforged.neoforge.event.entity.living.LivingHurtEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.bus.api.Event;
@@ -55,9 +55,8 @@ public final class Abilities {
     }
 
     @SubscribeEvent
-    public static void tick(TickEvent.PlayerTickEvent event) {
-        Player p = event.player;
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void tick(PlayerTickEvent.Post event) {
+        Player p = event.getEntity();
         ArmorSet set = fullSet(p);
         // движением управляет клиент самого игрока, поэтому эти два свойства считаются на обеих сторонах
         if (!p.level().isClientSide || p.isLocalPlayer()) {

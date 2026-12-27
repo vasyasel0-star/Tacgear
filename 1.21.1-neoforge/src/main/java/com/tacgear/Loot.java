@@ -1,5 +1,6 @@
 package com.tacgear;
 
+import java.util.function.Supplier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.EmptyLootItem;
@@ -7,7 +8,6 @@ import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.neoforged.neoforge.event.LootTableLoadEvent;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.minecraftforge.registries.RegistryObject;
 
 /** Немного снаряжения в сундуках деревень и данжей. */
 public final class Loot {
@@ -37,7 +37,7 @@ public final class Loot {
         // одна случайная часть брони: около 5%
         LootPool.Builder armor = LootPool.lootPool().name("tacgear_armor").setRolls(ConstantValue.exactly(1));
         int count = 0;
-        for (RegistryObject<Item> item : TacGear.armor()) {
+        for (Supplier<Item> item : TacGear.armor()) {
             armor.add(LootItem.lootTableItem(item.get()));
             count++;
         }
