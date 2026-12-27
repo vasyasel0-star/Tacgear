@@ -35,6 +35,8 @@ public class MeshArmorModel extends HumanoidModel<LivingEntity> {
     public boolean hot;
     /** Надет рюкзак: снаряжение на спине под ним не рисуется. */
     public boolean backpack;
+    /** Надет шлем того же комплекта: от маски тянется шланг. */
+    public boolean masked;
     /** Носитель далеко: рисуется упрощённая форма. */
     public boolean far;
 
@@ -101,6 +103,7 @@ public class MeshArmorModel extends HumanoidModel<LivingEntity> {
                 if (!backpack) p.draw(body, "back", m -> Designs.back(m, set));
                 p.draw(rightArm, "rarm", m -> Designs.arm(m, set, -1));
                 p.draw(leftArm, "larm", m -> Designs.arm(m, set, 1));
+                if (masked && body.visible && Designs.hasHose(set)) drawHose(p);
             }
             case LEGS -> {
                 p.draw(body, "hips", Designs::hips);
@@ -113,6 +116,23 @@ public class MeshArmorModel extends HumanoidModel<LivingEntity> {
             }
             default -> { }
         }
+    }
+
+    private void drawHose(Pass p) {
+        float[] data = Geometry.once(m -> Designs.hose(m, set, this::headToBody));
+        p.pose.pushPose();
+        body.translateAndRotate(p.pose);
+        MeshRender.emit(data, p.pose, p.buffer, p.light, p.overlay, p.r, p.g, p.b, p.a);
+        p.pose.popPose();
+    }
+
+    /** Точка на голове в координатах туловища (в пикселях модели). */
+    private float[] headToBody(float[] point) {
+        org.joml.Vector3f v = new org.joml.Vector3f(point[0], point[1], point[2])
+                .rotateX(head.xRot).rotateY(head.yRot).rotateZ(head.zRot)
+                .add(head.x - body.x, head.y - body.y, head.z - body.z)
+                .rotateZ(-body.zRot).rotateY(-body.yRot).rotateX(-body.xRot);
+        return new float[]{v.x, v.y, v.z};
     }
 
     /** Подвижные очки/ПНВ. */

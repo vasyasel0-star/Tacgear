@@ -62,7 +62,13 @@ public class LampLightBlock extends Block implements SimpleWaterloggedBlock {
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         boolean used = level.players().stream().anyMatch(p -> HelmetLamp.isOn(p) && pos.equals(HelmetLamp.lightPos(level, p)));
-        if (used) level.scheduleTick(pos, this, 2);
+        // игрок бежит, а новый свет ещё не поставлен: подождём, иначе свет мигает
+        boolean moving = !used && level.players().stream().anyMatch(p -> {
+            if (!HelmetLamp.isOn(p) || p.blockPosition().distSqr(pos) > 16) return false;
+            BlockPos next = HelmetLamp.lightPos(level, p);
+            return next != null && !level.getBlockState(next).is(this);
+        });
+        if (used || moving) level.scheduleTick(pos, this, moving ? 1 : 2);
         else level.removeBlock(pos, false);
     }
 }

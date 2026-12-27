@@ -139,10 +139,10 @@ public class ThrownWeapon extends AbstractArrow {
         if (entityData.get(STUCK) < 0) super.lerpTo(x, y, z, yRot, xRot, steps, teleport);
     }
 
-    /** Нож летит и падает молча: его слышно только при замахе и броске. */
+    /** Оружие летит и втыкается молча: слышно только замах и бросок. */
     @Override
     public void playSound(SoundEvent sound, float volume, float pitch) {
-        if (axe()) super.playSound(sound, volume, pitch);
+        // удары и втыкания беззвучны
     }
 
     @Override
@@ -196,8 +196,6 @@ public class ThrownWeapon extends AbstractArrow {
             return;
         }
         playSound(ModSounds.HIT_FLESH.get(), 1, axe() ? 0.85f : 1.15f);
-        if (head && owner instanceof Player player)
-            level().playSound(null, player.blockPosition(), SoundEvents.ARROW_HIT_PLAYER, SoundSource.PLAYERS, 0.7f, 0.7f);
         if (!(target instanceof LivingEntity living) || !living.isAlive()) {
             setDeltaMovement(motion.scale(0.08));
             return;

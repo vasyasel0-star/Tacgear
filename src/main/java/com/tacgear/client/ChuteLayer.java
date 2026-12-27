@@ -13,7 +13,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -27,8 +26,6 @@ import net.minecraftforge.fml.common.Mod;
 public final class ChuteLayer {
     private ChuteLayer() {}
 
-    private static final ResourceLocation TEXTURE = new ResourceLocation(TacGear.ID, "textures/armor/chute.png");
-
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
@@ -37,10 +34,11 @@ public final class ChuteLayer {
         Vec3 camera = event.getCamera().getPosition();
         float partial = event.getPartialTick();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        RenderType type = RenderType.entityCutoutNoCull(TEXTURE);
-        boolean drawn = false;
         for (Player player : mc.level.players()) {
             if (player.isInvisible() || !Abilities.chuteOpen(player)) continue;
+            if (player == mc.player && mc.options.getCameraType().isFirstPerson()
+                    && !com.tacgear.Settings.CHUTE_FIRST_PERSON.get()) continue;
+            RenderType type = RenderType.entityCutoutNoCull(ParachuteRender.texture(com.tacgear.Back.get(player)));
             Vec3 at = player.getPosition(partial);
             PoseStack pose = event.getPoseStack();
             pose.pushPose();
@@ -56,8 +54,7 @@ public final class ChuteLayer {
             if (player != mc.player || !mc.options.getCameraType().isFirstPerson())
                 MeshRender.emit(Geometry.get("slider", false, PoliceGear::slider), pose, out, light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
             pose.popPose();
-            drawn = true;
+            buffers.endBatch(type);
         }
-        if (drawn) buffers.endBatch(type);
     }
 }

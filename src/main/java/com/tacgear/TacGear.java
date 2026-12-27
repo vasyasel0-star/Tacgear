@@ -36,6 +36,7 @@ public class TacGear {
     public static final RegistryObject<Block> BACKPACK_BLOCK = BLOCKS.register("backpack", BackpackBlock::new);
     public static final RegistryObject<Item> BACKPACK =
             ITEMS.register("backpack", () -> new BackpackItem(BACKPACK_BLOCK.get()));
+    public static final RegistryObject<Item> PARACHUTE = ITEMS.register("parachute", ParachuteItem::new);
     public static final RegistryObject<BlockEntityType<BackpackBlockEntity>> BACKPACK_ENTITY = BLOCK_ENTITIES.register("backpack",
             () -> BlockEntityType.Builder.of(BackpackBlockEntity::new, BACKPACK_BLOCK.get()).build(null));
 
@@ -94,15 +95,17 @@ public class TacGear {
                             USSR_1941, USSR_PILOTKA, USSR_AFGHAN, WEHR_FIELD, WEHR_OFFICER, ZONE_WANDERER, TUNNEL_RANGER,
                             // космос
                             COSMONAUT};
-                    // ряд = 9 клеток: комплект, рюкзак в расцветке первого, следующий комплект
-                    for (int i = 0; i < sets.length; i++) {
+                    // по девять комплектов в ряд: шлемы, под ними куртки, штаны и обувь
+                    int inRows = sets.length / 9 * 9;
+                    for (int start = 0; start < inRows; start += 9)
+                        for (ArmorItem.Type type : ArmorItem.Type.values())
+                            for (int i = start; i < start + 9; i++) out.accept(piece(sets[i], type));
+                    for (int i = inRows; i < sets.length; i++)
                         for (ArmorItem.Type type : ArmorItem.Type.values()) out.accept(piece(sets[i], type));
-                        if (i % 2 == 0) {
-                            ItemStack bag = new ItemStack(BACKPACK.get());
-                            BackpackItem.setStyle(bag, sets[i].id(), 0);
-                            out.accept(bag);
-                        }
-                    }
+                    ItemStack bag = new ItemStack(BACKPACK.get());
+                    BackpackItem.setStyle(bag, "forest", 0);
+                    out.accept(bag);
+                    out.accept(ParachuteItem.styled(PARACHUTE.get(), ParachuteItem.GREY));
                     out.accept(POLICE_BATON.get());
                     out.accept(POLICE_SHIELD.get());
                 })
@@ -115,6 +118,8 @@ public class TacGear {
 
     public TacGear() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        net.minecraftforge.fml.ModLoadingContext.get().registerConfig(
+                net.minecraftforge.fml.config.ModConfig.Type.CLIENT, Settings.SPEC);
         BLOCKS.register(bus);
         ENTITIES.register(bus);
         BLOCK_ENTITIES.register(bus);

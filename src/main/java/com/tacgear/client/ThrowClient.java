@@ -4,6 +4,7 @@ import com.tacgear.ModSounds;
 import com.tacgear.Network;
 import com.tacgear.TacGear;
 import com.tacgear.ThrowingItem;
+import com.tacgear.ThrownWeapon;
 import com.tacgear.core.GearAnim;
 import com.tacgear.core.ThrowAnim;
 import net.minecraft.client.Minecraft;
@@ -162,9 +163,6 @@ public final class ThrowClient {
         if (age == Math.round(length * 0.28f))
             sound(mc, p, (s.axe ? ModSounds.AXE_SWING : ModSounds.KNIFE_SWING).get(), s.variant == 2 && s.axe ? 1 : 0.8f);
         if (age == impactTick(s)) impact(mc, p, s);
-        // топор выдёргиваем из дерева с хрустом
-        if (s.variant == ThrowAnim.WOOD && s.hit == 2 && age == Math.round(length * 0.68f))
-            sound(mc, p, ModSounds.AXE_WRENCH.get(), 0.7f);
     }
 
     /** Новый удар: выбираем анимацию и запоминаем, во что целимся. */
@@ -198,7 +196,6 @@ public final class ThrowClient {
     private static void impact(Minecraft mc, Player p, State s) {
         BlockState block = target(mc, p);
         if (s.hit == 1) {
-            if (s.axe) sound(mc, p, ModSounds.HIT_FLESH.get(), 1); // у ножа только замах и бросок
             for (int i = 0; i < 10; i++)
                 mc.level.addParticle(ParticleTypes.CRIT, s.point.x, s.point.y, s.point.z,
                         (p.getRandom().nextFloat() - 0.5) * 0.8, p.getRandom().nextFloat() * 0.4,
@@ -209,7 +206,6 @@ public final class ThrowClient {
         BlockHitResult b = (BlockHitResult) mc.hitResult;
         boolean wood = block.is(BlockTags.MINEABLE_WITH_AXE);
         s.hit = wood ? 2 : 3;
-        if (s.axe && wood) sound(mc, p, ModSounds.AXE_CHOP.get(), 1); // по земле и камню топор бьёт без своего звука
         Vec3 at = b.getLocation();
         int count = wood && s.axe ? 28 : 8;
         for (int i = 0; i < count; i++) // щепки летят от грани в сторону игрока
@@ -361,6 +357,15 @@ public final class ThrowClient {
     /** Пока целимся, атака не бьёт и не ломает блоки. */
     @SubscribeEvent
     public static void attack(InputEvent.InteractionKeyMappingTriggered event) {
+        // по торчащему оружию ванильные пакеты не отправляем: за удар по «стреле» сервер отключает игрока
+        if ((event.isAttack() || event.isUseItem())
+                && Minecraft.getInstance().hitResult instanceof EntityHitResult e
+                && e.getEntity() instanceof ThrownWeapon weapon) {
+            event.setSwingHand(false);
+            event.setCanceled(true);
+            if (event.getHand() == InteractionHand.MAIN_HAND) Network.pickWeapon(weapon.getId());
+            return;
+        }
         if (event.isAttack() && aiming()) {
             event.setSwingHand(false);
             event.setCanceled(true);

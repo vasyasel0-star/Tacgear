@@ -22,7 +22,7 @@ public final class Network {
     private Network() {}
 
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(TacGear.ID, "main"), () -> "7", "7"::equals, "7"::equals);
+            new ResourceLocation(TacGear.ID, "main"), () -> "8", "8"::equals, "8"::equals);
 
     private record ToggleGoggles() {}
 
@@ -92,7 +92,25 @@ public final class Network {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> player), new ThrowPose(player.getId(), action));
     }
 
+    /** Клиент: выдернуть воткнутый нож или топор. */
+    private record PickWeapon(int entity) {}
+
+    public static void pickWeapon(int entity) {
+        CHANNEL.sendToServer(new PickWeapon(entity));
+    }
+
+    private static void pick(ServerPlayer player, int id) {
+        if (player == null || !player.isAlive() || player.isSpectator()) return;
+        if (player.level().getEntity(id) instanceof ThrownWeapon weapon && weapon.isPickable()
+                && weapon.distanceToSqr(player.getEyePosition()) < 36) weapon.playerTouch(player);
+    }
+
     static void register() {
+        CHANNEL.registerMessage(10, PickWeapon.class, (msg, buf) -> buf.writeVarInt(msg.entity()),
+                buf -> new PickWeapon(buf.readVarInt()), (msg, context) -> {
+            context.get().enqueueWork(() -> pick(context.get().getSender(), msg.entity()));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(9, OpenChute.class, (msg, buf) -> {}, buf -> new OpenChute(), (msg, context) -> {
             context.get().enqueueWork(() -> openChute(context.get().getSender()));
             context.get().setPacketHandled(true);
@@ -190,7 +208,7 @@ public final class Network {
         if (player == null || !player.isAlive() || player.isSpectator() || player.containerMenu != player.inventoryMenu) return;
         boolean creative = player.isCreative();
         ItemStack carried = creative ? msg.creativeCarried() : player.inventoryMenu.getCarried();
-        if (carried.isEmpty() || carried.getItem() instanceof BackpackItem) {
+        if (carried.isEmpty() || carried.getItem() instanceof BackpackItem || carried.getItem() instanceof ParachuteItem) {
             ItemStack old = Back.get(player);
             Back.set(player, carried.copy());
             if (!creative) {
@@ -215,6 +233,8 @@ public final class Network {
     private static ItemStack look(ServerPlayer player) {
         ItemStack bag = Back.get(player);
         if (bag.isEmpty()) return bag;
+        if (bag.getItem() instanceof ParachuteItem)
+            return ParachuteItem.styled(bag.getItem(), ParachuteItem.style(bag));
         ItemStack look = new ItemStack(TacGear.BACKPACK.get());
         BackpackItem.setStyle(look, BackpackItem.camo(bag), 0);
         return look;

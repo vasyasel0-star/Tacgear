@@ -65,7 +65,6 @@ public final class BatonMotion {
             int since = p.tickCount - s.start;
             if (!s.landed && s.start >= 0 && since >= (int) (BatonAnim.IMPACT * BatonAnim.ticks(s.variant))) {
                 s.landed = true;
-                if (s.hit) sound(mc, p, ModSounds.HIT_FLESH.get(), 1, s.variant == BatonAnim.CHOP ? 0.82f : 0.95f);
             }
             if (p.swinging && p.swingingArm == InteractionHand.MAIN_HAND && p.swingTime <= 0
                     && since >= BatonAnim.CHAIN_TICKS) {

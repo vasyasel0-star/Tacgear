@@ -82,7 +82,8 @@ public final class BackSlot {
     private static void swap(AbstractContainerScreen<?> screen) {
         Player player = Minecraft.getInstance().player;
         ItemStack carried = screen.getMenu().getCarried();
-        if (!carried.isEmpty() && !(carried.getItem() instanceof BackpackItem)) return;
+        if (!carried.isEmpty() && !(carried.getItem() instanceof BackpackItem)
+                && !(carried.getItem() instanceof com.tacgear.ParachuteItem)) return;
         Network.clickBack(carried.copy());
         // в креативе курсор существует только на клиенте
         if (screen instanceof CreativeModeInventoryScreen) screen.getMenu().setCarried(Back.get(player));

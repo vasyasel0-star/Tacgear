@@ -1,0 +1,50 @@
+package com.tacgear;
+
+import java.util.List;
+import java.util.function.Consumer;
+import javax.annotation.Nullable;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+
+/** Парашют: надевается в слот спины, расцветка выбирается как у рюкзака. */
+public class ParachuteItem extends Item {
+    /** Серый, расцветка по умолчанию. */
+    public static final String GREY = "grey";
+
+    public ParachuteItem() {
+        super(new Properties().stacksTo(1));
+    }
+
+    public static String style(ItemStack stack) {
+        String id = stack.hasTag() ? stack.getTag().getString("Style") : "";
+        return BackpackItem.isCamo(id) ? id : GREY;
+    }
+
+    public static ItemStack styled(Item item, String style) {
+        ItemStack stack = new ItemStack(item);
+        stack.getOrCreateTag().putString("Style", style);
+        return stack;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+        String style = style(stack);
+        lines.add(Component.translatable(style.equals(GREY) ? "gui.tacgear.chute_grey" : "item.tacgear." + style + "_chestplate"));
+        lines.add(Component.translatable("tooltip.tacgear.parachute", Component.keybind("key.tacgear.chute")));
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return com.tacgear.client.ParachuteRender.item();
+            }
+        });
+    }
+}

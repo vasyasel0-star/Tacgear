@@ -22,6 +22,11 @@ public final class Geometry {
         return CACHE.computeIfAbsent(far ? full + "#far" : full, k -> build(glass, far, design));
     }
 
+    /** Без кэша: для гибких деталей, которые меняются каждый кадр. */
+    public static float[] once(Consumer<Mesh> design) {
+        return build(false, false, design);
+    }
+
     private static float[] build(boolean glass, boolean far, Consumer<Mesh> design) {
         Builder out = new Builder();
         Mesh mesh = new Mesh(out);

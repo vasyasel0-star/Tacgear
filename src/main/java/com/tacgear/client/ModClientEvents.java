@@ -53,6 +53,11 @@ public final class ModClientEvents {
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(ArmPoses::init);
+        // кнопка настроек в списке модов
+        net.minecraftforge.fml.ModList.get().getModContainerById(TacGear.ID).ifPresent(mod -> mod.registerExtensionPoint(
+                net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory.class,
+                () -> new net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory(
+                        (minecraft, parent) -> new SettingsScreen(parent))));
         // поднятый щит берёт из модели другое положение в руке
         event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(
                 com.tacgear.TacGear.POLICE_SHIELD.get(), new net.minecraft.resources.ResourceLocation("blocking"),

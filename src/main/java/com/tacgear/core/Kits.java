@@ -42,7 +42,6 @@ final class Kits {
         m.blob(0, -1.7f, -4.75f, 2.0f, 1.7f, 1.15f, 3, Paint.DARK);
         m.blob(0, -2.9f, -4.8f, 1.0f, 0.9f, 0.85f, 3, Paint.DARK);
         m.blob(0, -1.3f, -5.85f, 0.85f, 0.85f, 0.35f, 2, Paint.ACCENT);                   // клапан
-        m.sweep(new float[][]{{0, -0.4f, -5.3f}, {0.5f, 0.6f, -5.0f}, {1.2f, 1.3f, -4.2f}}, 0.6f, false, true, 8, Paint.DARK);
     }
 
     private static void pilotBody(Mesh m) {
@@ -61,8 +60,6 @@ final class Kits {
         m.box(0, 4.0f, -3.8f, 0.55f, 0.5f, 0.14f, Paint.VISOR);                           // пряжка
         m.box(-2.3f, 2.35f, -3.6f, 0.9f, 0.45f, 0.1f, Paint.GLOW);                        // нашивка с именем
         m.tube(0, 0, 9.2f, 10.2f, 5.05f, 3.1f, 5.05f, 3.1f, 6, Paint.DARK);
-        // шланг маски уходит в разъём на груди
-        m.sweep(new float[][]{{1.2f, 0.4f, -3.9f}, {2.2f, 2.4f, -4.1f}, {1.6f, 4.6f, -4.3f}}, 0.55f, false, true, 8, Paint.DARK);
         m.box(1.6f, 5.0f, -4.0f, 0.8f, 0.8f, 0.4f, Paint.VISOR);
     }
 
@@ -97,11 +94,9 @@ final class Kits {
         m.box(0, -3.25f, -5.2f, 0.65f, 0.55f, 0.35f, Paint.ACCENT);                       // карман для носа
         for (int i = -1; i <= 1; i += 2) m.box(i * 4.0f, -4.4f, -4.1f, 0.3f, 1.5f, 0.55f, Paint.ACCENT);
         m.tube(0, 0.1f, -4.8f, -4.0f, 4.58f, 4.62f, 4.58f, 4.62f, 8, Paint.DARK);
-        // регулятор во рту и шланг за спину
+        // регулятор во рту; шланг к баллонам строит Designs.hose
         m.blob(0, -1.35f, -4.85f, 1.25f, 1.0f, 0.85f, 3, Paint.DARK);
         m.blob(0, -1.35f, -5.7f, 0.7f, 0.7f, 0.2f, 2, Paint.VISOR);
-        m.sweep(new float[][]{{1.0f, -1.3f, -5.0f}, {3.8f, -0.7f, -4.8f}, {5.0f, -0.4f, -2.0f}, {4.8f, 0, 1.6f}, {2.6f, 0.6f, 4.4f}},
-                0.42f, false, true, 8, Paint.DARK);
         // трубка слева
         m.sweep(new float[][]{{-1.3f, -1.0f, -5.0f}, {-4.4f, -1.4f, -4.2f}, {-4.95f, -3.6f, -2.0f}, {-4.95f, -7.0f, -0.4f}, {-4.95f, -10.0f, 0.4f}},
                 0.4f, false, true, 8, Paint.ACCENT);
@@ -241,7 +236,7 @@ final class Kits {
         m.box(2.4f, 7.1f, -5.15f, 0.45f, 0.7f, 0.15f, Paint.VISOR);                       // вытяжное кольцо
     }
 
-    private static void paraPack(Mesh m) {
+    static void paraPack(Mesh m) {
         m.box(0, 5.2f, 4.3f, 3.7f, 4.7f, 1.35f, Paint.ACCENT);
         m.blob(0, 0.8f, 4.2f, 3.8f, 1.2f, 1.5f, 4, Paint.ACCENT);
         m.box(0, 5.4f, 5.75f, 2.8f, 3.5f, 0.18f, Paint.CAMO);                              // клапаны ранца
@@ -281,13 +276,13 @@ final class Kits {
 
     private static void spaceHead(Mesh m) {
         // большой белый гермошлем с открытым окном спереди
-        float rx = 5.35f, ry = 5.1f, rz = 5.45f, cy = -4.4f, n = 5f;
+        float rx = 5.45f, ry = 5.2f, rz = 5.55f, cy = -4.4f, n = 6f;   // запас под слой волос скина
         m.shell(0, cy, 0, rx, ry, rz, n, -90, 90, -42, 222, Paint.VISOR);
         m.shell(0, cy, 0, rx, ry, rz, n, -90, -34, -138, -42, Paint.VISOR);
         m.shell(0, cy, 0, rx, ry, rz, n, 34, 90, -138, -42, Paint.VISOR);
-        m.lens(5.2f, 5.3f, -139, -41, -4.4f, 2.9f, 0.3f, Paint.GLASS);
+        m.shell(0, cy, 0, rx, ry, rz, n, -34, 34, -138, -42, Paint.GLASS);                  // стекло ровно по проёму
         // шарниры забрала и металлическое кольцо на шее
-        for (int i = -1; i <= 1; i += 2) m.blob(i * 5.3f, -4.4f, -1.2f, 0.45f, 1.0f, 1.0f, 2, Paint.ACCENT);
+        for (int i = -1; i <= 1; i += 2) m.blob(i * 5.4f, -4.4f, -1.2f, 0.45f, 1.0f, 1.0f, 2, Paint.ACCENT);
         m.tube(0, 0, -0.55f, 0.35f, 4.3f, 4.3f, 4.6f, 4.6f, 3, Paint.ACCENT);
     }
 
@@ -413,7 +408,6 @@ final class Kits {
     /** Снаряжение на спине: прячется под надетым рюкзаком. */
     static void back(Mesh m, Chest c) {
         if (c == Chest.DIVE) tanks(m);
-        else if (c == Chest.PARA || c == Chest.FLIGHT) paraPack(m);   // ранец парашюта
     }
 
     static void arm(Mesh m, Chest c, int side) {

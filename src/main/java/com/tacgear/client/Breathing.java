@@ -35,14 +35,15 @@ final class Breathing {
         effort = Mth.clamp(effort + (mc.player.isSprinting() ? 0.015f : -0.006f), 0, 1);
         fog = Mth.clamp(fog + (effort > 0.35f ? 0.008f : -0.012f), 0, 1);
         if (--timer > 0) return;
-        mc.getSoundManager().play(SimpleSoundInstance.forUI(
-                (inhale ? ModSounds.BREATH_IN : ModSounds.BREATH_OUT).get(), 1 + effort * 0.2f, 0.25f + effort * 0.35f));
+        float volume = com.tacgear.Settings.BREATH_VOLUME.get() / 100f;
+        if (volume > 0) mc.getSoundManager().play(SimpleSoundInstance.forUI(
+                (inhale ? ModSounds.BREATH_IN : ModSounds.BREATH_OUT).get(), 1 + effort * 0.2f, (0.25f + effort * 0.35f) * volume));
         timer = (int) Mth.lerp(effort, inhale ? 30 : 46, inhale ? 17 : 21);
         inhale = !inhale;
     }
 
     static void overlay(GuiGraphics g, int w, int h) {
-        if (fog <= 0) return;
+        if (fog <= 0 || !com.tacgear.Settings.MASK_FOG.get()) return;
         int step = Math.max(2, h / 60);
         g.drawManaged(() -> {
             for (int i = 0; i < 14; i++) {

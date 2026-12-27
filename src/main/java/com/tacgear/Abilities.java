@@ -62,7 +62,7 @@ public final class Abilities {
         // движением управляет клиент самого игрока, поэтому эти два свойства считаются на обеих сторонах
         if (!p.level().isClientSide || p.isLocalPlayer()) {
             if (set == ArmorSet.DIVER || set == ArmorSet.COSMONAUT) p.setAirSupply(p.getMaxAirSupply());
-            parachute(p, set);
+            parachute(p);
         }
         if (p.level().isClientSide) return;
         fireSuit(p, set == ArmorSet.FIREFIGHTER);
@@ -84,28 +84,28 @@ public final class Abilities {
         p.getPersistentData().putBoolean(CHUTE, open);
     }
 
-    /** Комплекты с ранцем парашюта. */
-    private static boolean jumper(ArmorSet set) {
-        return set == ArmorSet.PARATROOPER || set == ArmorSet.VDV || set == ArmorSet.PILOT;
+    /** Ниже этой высоты над землёй купол не раскрывается. */
+    private static final int CHUTE_HEIGHT = 3;
+
+    private static boolean canFly(Player p) {
+        return !p.onGround() && !p.isInWater() && !p.isInLava() && !p.isShiftKeyDown()
+                && !p.isFallFlying() && !p.getAbilities().flying && !p.isPassenger() && !p.onClimbable()
+                && Back.get(p).getItem() instanceof ParachuteItem;
     }
 
-    private static boolean canFly(Player p, ArmorSet set) {
-        return jumper(set) && !p.onGround() && !p.isInWater() && !p.isInLava() && !p.isShiftKeyDown()
-                && !p.isFallFlying() && !p.getAbilities().flying && !p.isPassenger() && !p.onClimbable();
-    }
-
-    /** Нажата клавиша парашюта: раскрывает, если это сейчас возможно. */
+    /** Нажата клавиша парашюта: раскрывает, если он надет и до земли не меньше трёх блоков. */
     public static boolean deploy(Player p) {
-        if (chuteOpen(p) || !canFly(p, fullSet(p))) return false;
+        if (chuteOpen(p) || !canFly(p)
+                || !p.level().noCollision(p, p.getBoundingBox().expandTowards(0, -CHUTE_HEIGHT, 0))) return false;
         setChute(p, true);
         p.fallDistance = 0;
         return true;
     }
 
     /** Раскрытый купол замедляет падение. Присед или земля складывают его. */
-    private static void parachute(Player p, ArmorSet set) {
+    private static void parachute(Player p) {
         if (!chuteOpen(p)) return;
-        if (canFly(p, set)) {
+        if (canFly(p)) {
             Vec3 v = p.getDeltaMovement();
             if (v.y < CHUTE_SPEED) p.setDeltaMovement(v.x, v.y + (CHUTE_SPEED - v.y) * 0.25, v.z);
             p.fallDistance = 0;
@@ -113,6 +113,27 @@ public final class Abilities {
         }
         setChute(p, false);
         if (p instanceof ServerPlayer server) Network.chute(server, false);
+    }
+
+    /** Пули TaCZ: каждая часть брони защищает сама, бронежилет и каска не дают умереть с одной пули. */
+    @SubscribeEvent
+    public static void bullet(LivingHurtEvent event) {
+        if (!(event.getEntity() instanceof Player p)) return;
+        var type = event.getSource().typeHolder().unwrapKey().orElse(null);
+        if (type == null || !type.location().getNamespace().equals("tacz")
+                || !type.location().getPath().startsWith("bullet")) return;
+        float head = shield(p, EquipmentSlot.HEAD), chest = shield(p, EquipmentSlot.CHEST);
+        float total = head * 0.25f + chest * 0.45f + shield(p, EquipmentSlot.LEGS) * 0.2f
+                + shield(p, EquipmentSlot.FEET) * 0.1f;
+        float amount = event.getAmount() * (1 - total);
+        // TaCZ делит пулю на два удара (обычный и бронебойный), поэтому предел на каждый меньше половины здоровья
+        if (head > 0 && chest > 0) amount = Math.min(amount, chest >= 0.6f ? 8 : 9.5f);
+        event.setAmount(amount);
+    }
+
+    private static float shield(Player p, EquipmentSlot slot) {
+        return p.getItemBySlot(slot).getItem() instanceof TacArmorItem item
+                ? com.tacgear.core.Protection.bulletShield(item.set) : 0;
     }
 
     /** Доля урона, которую комплект пропускает. */

@@ -91,8 +91,9 @@ public class TacArmorItem extends ArmorItem {
                 if (slot == EquipmentSlot.HEAD) model.lamp = lampOn(stack);
                 if (slot == EquipmentSlot.HEAD) model.gear = com.tacgear.client.GoggleState.progress(entity);
                 if (slot == EquipmentSlot.CHEST) model.backpack = entity instanceof net.minecraft.world.entity.player.Player wearer
-                        && set.chest != com.tacgear.core.ArmorSet.Chest.PARA
-                        && set.chest != com.tacgear.core.ArmorSet.Chest.FLIGHT && !Back.get(wearer).isEmpty();
+                        && !Back.get(wearer).isEmpty();
+                if (slot == EquipmentSlot.CHEST)
+                    model.masked = entity.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof TacArmorItem helmet && helmet.set == set;
                 model.far = entity.distanceToSqr(net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) > 576;
                 model.hot = com.tacgear.client.Thermal.active() && entity != net.minecraft.client.Minecraft.getInstance().player;
                 return model;

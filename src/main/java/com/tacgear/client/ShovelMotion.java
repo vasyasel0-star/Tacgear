@@ -89,8 +89,7 @@ final class ShovelMotion {
 
     /** Глухой удар, если лопата попала в цель. Свист играет с начала замаха. */
     private static void sound(Minecraft mc, Player p, State s) {
-        if (s.hit) mc.level.playLocalSound(p.getX(), p.getY() + 1, p.getZ(), SoundEvents.PLAYER_ATTACK_KNOCKBACK,
-                SoundSource.PLAYERS, 0.9f, 0.75f, false);
+        // звук попадания убран
     }
 
     /** Тики с начала удара; при попадании время замирает на крайней точке. */

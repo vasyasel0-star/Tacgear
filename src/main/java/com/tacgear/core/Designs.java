@@ -77,6 +77,48 @@ public final class Designs {
         };
     }
 
+    // {x, y, z, доля груди}: 0 = точка движется с головой, 1 = с туловищем
+    private static final float[][] PILOT_HOSE = {{0, -0.4f, -5.3f, 0}, {0.5f, 0.7f, -5.0f, 0.1f}, {1.3f, 1.5f, -4.5f, 0.45f},
+            {2.2f, 2.5f, -4.1f, 0.85f}, {2.0f, 3.6f, -4.3f, 1}, {1.6f, 4.8f, -4.2f, 1}};
+    private static final float[][] DIVE_HOSE = {{1.0f, -1.3f, -5.0f, 0}, {3.8f, -0.7f, -4.8f, 0.05f}, {5.0f, -0.4f, -2.0f, 0.3f},
+            {4.8f, 0, 1.6f, 0.7f}, {2.6f, 0.6f, 4.4f, 1}, {2.2f, -0.3f, 4.9f, 1}};
+
+    public static boolean hasHose(ArmorSet s) {
+        return s.chest == Chest.FLIGHT || s.chest == Chest.DIVE;
+    }
+
+    /** Гибкий шланг от маски к костюму: цельный при любом повороте головы. Координаты туловища. */
+    public static void hose(Mesh m, ArmorSet s, java.util.function.UnaryOperator<float[]> headToBody) {
+        float[][] base = s.chest == Chest.FLIGHT ? PILOT_HOSE : DIVE_HOSE;
+        float[][] p = new float[base.length][];
+        for (int i = 0; i < p.length; i++) {
+            float[] body = {base[i][0], base[i][1], base[i][2]};
+            float[] head = headToBody.apply(body.clone());
+            float w = base[i][3];
+            p[i] = new float[3];
+            for (int k = 0; k < 3; k++) p[i][k] = head[k] + (body[k] - head[k]) * w;
+        }
+        // сглаживание Катмулла — Рома
+        int steps = 4;
+        float[][] curve = new float[(p.length - 1) * steps + 1][3];
+        for (int i = 0; i < curve.length; i++) {
+            int seg = Math.min(i / steps, p.length - 2);
+            float t = i / (float) steps - seg;
+            float[] a = p[Math.max(0, seg - 1)], b = p[seg], c = p[seg + 1], d = p[Math.min(p.length - 1, seg + 2)];
+            for (int k = 0; k < 3; k++)
+                curve[i][k] = 0.5f * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t
+                        + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t);
+        }
+        m.sweep(curve, s.chest == Chest.FLIGHT ? 0.55f : 0.42f, false, true, 8, Paint.DARK);
+    }
+
+    /** Ранец парашюта из слота спины. */
+    public static void chutePack(Mesh m) {
+        m.matte = true;
+        m.caps = true;
+        Kits.paraPack(m);
+    }
+
     /** Отдельный рюкзак. back = расстояние от центра тела до спины. */
     public static void pack(Mesh m, float back, int shape) {
         m.caps = true;
@@ -567,8 +609,14 @@ public final class Designs {
             }
             m.tube(0, 0, -1.3f, 0.1f, 2.7f, 2.6f, 2.5f, 2.4f, 4, Paint.CAMO);
             m.tube(0, 0, 11.2f, 11.9f, 4.8f, 2.85f, 4.8f, 2.85f, 3.2f, Paint.ACCENT);
+            if (m.lod > 0.6f) {
+                m.box(0, 11.55f, -3.0f, 0.75f, 0.5f, 0.14f, Paint.DARK);                   // пряжка ремня
+                m.box(0, 11.55f, -3.17f, 0.4f, 0.22f, 0.05f, Paint.ACCENT);
+                for (int i = -1; i <= 1; i += 2) m.blob(i * 2.4f, 2.7f, -3.34f, 0.2f, 0.2f, 0.09f, 2, Paint.DARK);
+            }
         } else if (c == Chest.CARRIER) {
             m.sx = 1.08f; m.sz = 1.13f; vest(m, s); m.sx = 1; m.sz = 1;
+            if (m.lod > 0.6f) carrierDetails(m);
         } else if (c == Chest.GHILLIE) {
             cloak(m, 0, 0, -0.8f, 1, 5.4f, 3.25f, 3, 34, 3.6f);
             cloak(m, 0, 0, 1, 10.5f, 5.0f, 3.2f, 9, 30, 3.0f);
@@ -647,15 +695,40 @@ public final class Designs {
                 m.box(5.6f, -6, -1.2f, 0.55f, 0.75f, 1.4f, Paint.DARK);                  // боковой фонарь
                 m.box(0, -7, -5.45f, 2.9f, 0.75f, 0.3f, Paint.VISOR);                    // очки на каске
             }
-            case RU_EMR -> {
-                for (int i = -1; i <= 1; i += 2) m.box(i * 2.1f, -9.3f, 0, 0.3f, 0.2f, 3.6f, Paint.DARK);
-                m.box(0, -9.4f, 0, 3.6f, 0.18f, 0.3f, Paint.DARK);
+            case RU_EMR -> {                                             // ленты чехла, прижаты к куполу
+                for (int i = -1; i <= 1; i += 2) coverBand(m, i * 2.1f, true);
+                coverBand(m, 0, false);
             }
             case UA_MM14 -> {
                 for (int i = -1; i <= 1; i += 2) m.blob(i * 5.5f, -3.2f, 0.2f, 0.8f, 1.9f, 1.7f, 3, Paint.DARK); // активные наушники
             }
             default -> { }
         }
+    }
+
+    /** Тонкая лента по поверхности каски «Ратника»: along = спереди назад, at = смещение вбок или вперёд. */
+    private static void coverBand(Mesh m, float at, boolean along) {
+        float rx = 5.1f, ry = 4.7f, rz = 5.3f, n = 3.2f;
+        float side = (float) Math.pow(Math.abs(at) / (along ? rx : rz), n);
+        float end = (along ? rz : rx) * (float) Math.pow(1 - side, 1 / n);
+        float[][] points = new float[25][];
+        for (int i = 0; i < points.length; i++) {
+            float t = (float) -Math.cos(Math.PI * i / (points.length - 1));       // у краёв точки гуще
+            float run = t * end * 0.995f;
+            float rest = 1 - side - (float) Math.pow(Math.abs(run) / (along ? rz : rx), n);
+            float y = -4.8f - ry * (float) Math.pow(Math.max(0, rest), 1 / n) - 0.02f;
+            points[i] = along ? new float[]{at, y, run} : new float[]{run, y, at};
+        }
+        m.sweep(points, 0.13f, false, true, 6, Paint.CAMO);
+    }
+
+    /** Трубка гидратора и поясной подсумок. */
+    private static void carrierDetails(Mesh m) {
+        m.sweep(new float[][]{{2.6f, 0.6f, 4.2f}, {3.1f, -1.0f, 0}, {3.5f, 0.6f, -4.3f}, {4.4f, 5.5f, -4.4f}},
+                0.22f, false, true, 6, Paint.DARK);
+        m.box(3.6f, 1.4f, -4.55f, 0.35f, 0.3f, 0.2f, Paint.ACCENT);                          // зажим трубки
+        m.box(-5.5f, 10.4f, -0.2f, 0.55f, 1.2f, 1.2f, Paint.CAMO);
+        m.box(-5.7f, 9.5f, -0.2f, 0.55f, 0.35f, 1.3f, Paint.ACCENT);
     }
 
     private static void vest(Mesh m, ArmorSet s) {
@@ -908,6 +981,10 @@ public final class Designs {
         m.box(side * 3.35f, 2.3f, 0, 0.12f, 0.4f, 1.55f, Paint.ACCENT);
         m.blob(0, 5.9f, -2.75f, 1.7f, 1.5f, 0.65f, 4, Paint.DARK);
         m.blob(0, 5.9f, -3.3f, 1.15f, 0.95f, 0.3f, 4, Paint.ACCENT);
+        if (m.lod > 0.6f) {
+            for (int i = -1; i <= 1; i += 2) m.blob(i * 0.75f, 5.9f, -3.6f, 0.17f, 0.17f, 0.1f, 2, Paint.DARK); // заклёпки
+            m.box(side * 2.95f, 5.9f, -0.6f, 0.15f, 0.4f, 0.5f, Paint.DARK);                 // пряжка наколенника
+        }
         m.tube(0, 0, 6.8f, 7.2f, 2.78f, 2.78f, 2.78f, 2.78f, 3, Paint.DARK);
         if (s.chest == Chest.CARRIER && side < 0) {               // кобура с пистолетом на правом бедре
             m.box(-3.55f, 3.9f, -0.2f, 0.55f, 1.9f, 0.95f, Paint.DARK);
@@ -958,6 +1035,11 @@ public final class Designs {
         m.box(0, 10.6f, 2.55f, 1.9f, 1.1f, 0.3f, Paint.DARK);
         for (int i = 0; i < 4; i++) m.box(0, 8.2f + i * 0.6f, -2.8f, 1.1f, 0.13f, 0.12f, Paint.DARK);
         m.tube(0, 0, 7.6f, 8, 2.82f, 2.82f, 2.82f, 2.82f, 3.5f, Paint.DARK);
+        if (m.lod > 0.6f) {
+            for (int i = 0; i < 3; i++) m.blob(0, 8.2f + i * 0.6f, -2.96f, 0.22f, 0.2f, 0.1f, 2, Paint.ACCENT); // узлы шнурков
+            m.box(0, 7.5f, 2.9f, 0.45f, 0.6f, 0.15f, Paint.DARK);                            // петля на пятке
+            for (int i = 0; i < 4; i++) m.box(0, 12.5f, -3.2f + i * 1.6f, 2.85f, 0.14f, 0.3f, Paint.DARK); // протектор
+        }
     }
 
     private static void goggles(Mesh m, float rx, float rz, float y, float half) {

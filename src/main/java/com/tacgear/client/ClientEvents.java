@@ -33,7 +33,7 @@ public final class ClientEvents {
         if (mc.player == null) return;
         float[] k = ShovelMotion.camera(mc.player, (float) event.getPartialTick());
         if (k == null) return;
-        float power = mc.options.screenEffectScale().get().floatValue();
+        float power = mc.options.screenEffectScale().get().floatValue() * com.tacgear.Settings.CAMERA_SHAKE.get() / 100f;
         event.setPitch(event.getPitch() + k[0] * power);
         // у левши горизонтальный удар идёт в другую сторону
         float side = mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1;
@@ -46,7 +46,7 @@ public final class ClientEvents {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !event.usedConfiguredFov()) return; // руку и лопату не растягиваем
         float[] k = ShovelMotion.camera(mc.player, (float) event.getPartialTick());
-        if (k != null) event.setFOV(event.getFOV() + k[3] * mc.options.fovEffectScale().get());
+        if (k != null) event.setFOV(event.getFOV() + k[3] * mc.options.fovEffectScale().get() * com.tacgear.Settings.CAMERA_SHAKE.get() / 100);
     }
 
     private static final Set<Object> LAYERED = Collections.newSetFromMap(new WeakHashMap<>());

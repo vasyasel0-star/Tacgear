@@ -21,16 +21,19 @@ public final class StylePicker {
     private StylePicker() {}
 
     private static final int COLS = 8, CELL = 18;
-    private static final int ROWS = (ArmorSet.values().length + COLS - 1) / COLS;
+    private static final int ROWS = (ArmorSet.values().length + COLS) / COLS; // +1: серый парашют
     private static final int W = COLS * CELL + 8, H = ROWS * CELL + 24;
 
     private static boolean open;
+    /** Открыт выбор для парашюта, а не для рюкзака. */
+    private static boolean chute;
     private static int x, y;
     private static boolean swallowRelease;
 
     /** Только предмет из списка креатива, не из инвентаря игрока. */
     private static boolean hasPlus(Slot slot) {
-        return slot.isActive() && !(slot.container instanceof Inventory) && slot.getItem().getItem() instanceof BackpackItem;
+        return slot.isActive() && !(slot.container instanceof Inventory) && (slot.getItem().getItem() instanceof BackpackItem
+                || slot.getItem().getItem() instanceof com.tacgear.ParachuteItem);
     }
 
     @SubscribeEvent
@@ -57,13 +60,14 @@ public final class StylePicker {
             g.fill(x, y, x + W, y + H, 0xF0101010);
             g.drawCenteredString(mc.font, Component.translatable("gui.tacgear.pick_style"), x + W / 2, y + 7, 0xFFFFFF);
             Component tip = null;
-            ArmorSet[] sets = ArmorSet.values();
-            for (int i = 0; i < sets.length; i++) {
+            java.util.List<String> styles = styles();
+            for (int i = 0; i < styles.size(); i++) {
                 int cx = x + 4 + i % COLS * CELL, cy = y + 20 + i / COLS * CELL;
                 boolean hover = mx >= cx && mx < cx + CELL && my >= cy && my < cy + CELL;
                 if (hover) g.fill(cx, cy, cx + CELL, cy + CELL, 0x60FFFFFF);
-                g.renderItem(styled(sets[i]), cx + 1, cy + 1);
-                if (hover) tip = Component.translatable("item.tacgear." + sets[i].id() + "_chestplate");
+                g.renderItem(styled(styles.get(i)), cx + 1, cy + 1);
+                if (hover) tip = Component.translatable(styles.get(i).equals(com.tacgear.ParachuteItem.GREY)
+                        ? "gui.tacgear.chute_grey" : "item.tacgear." + styles.get(i) + "_chestplate");
             }
             if (tip != null) {
                 g.pose().translate(0, 0, 300);
@@ -73,9 +77,17 @@ public final class StylePicker {
         g.pose().popPose();
     }
 
-    private static ItemStack styled(ArmorSet set) {
+    private static java.util.List<String> styles() {
+        java.util.List<String> list = new java.util.ArrayList<>();
+        if (chute) list.add(com.tacgear.ParachuteItem.GREY);
+        for (ArmorSet set : ArmorSet.values()) list.add(set.id());
+        return list;
+    }
+
+    private static ItemStack styled(String style) {
+        if (chute) return com.tacgear.ParachuteItem.styled(TacGear.PARACHUTE.get(), style);
         ItemStack stack = new ItemStack(TacGear.BACKPACK.get());
-        BackpackItem.setStyle(stack, set.id(), 0);
+        BackpackItem.setStyle(stack, style, 0);
         return stack;
     }
 
@@ -86,8 +98,8 @@ public final class StylePicker {
         if (open) {
             int col = (int) Math.floor((mx - x - 4) / CELL), row = (int) Math.floor((my - y - 20) / CELL);
             int i = row * COLS + col;
-            if (row >= 0 && col >= 0 && col < COLS && i < ArmorSet.values().length) {
-                screen.getMenu().setCarried(styled(ArmorSet.values()[i]));
+            if (row >= 0 && col >= 0 && col < COLS && i < styles().size()) {
+                screen.getMenu().setCarried(styled(styles().get(i)));
                 open = false;
             } else if (mx < x || mx >= x + W || my < y || my >= y + H) {
                 open = false;
@@ -101,6 +113,7 @@ public final class StylePicker {
             int sx = screen.getGuiLeft() + slot.x + 9, sy = screen.getGuiTop() + slot.y - 1;
             if (mx >= sx && mx < sx + 8 && my >= sy && my < sy + 8) {
                 open = true;
+                chute = slot.getItem().getItem() instanceof com.tacgear.ParachuteItem;
                 swallow(event);
                 return;
             }

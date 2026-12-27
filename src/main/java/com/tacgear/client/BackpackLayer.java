@@ -27,10 +27,6 @@ public class BackpackLayer<T extends LivingEntity, M extends HumanoidModel<T>> e
         super(parent);
     }
 
-    private static boolean jumper(ArmorSet set) {
-        return set.chest == ArmorSet.Chest.PARA || set.chest == ArmorSet.Chest.FLIGHT;
-    }
-
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity, float limbSwing, float limbSwingAmount,
                        float partialTick, float age, float headYaw, float headPitch) {
@@ -39,10 +35,17 @@ public class BackpackLayer<T extends LivingEntity, M extends HumanoidModel<T>> e
         if (bag.isEmpty()) return;
 
         ItemStack chest = entity.getItemBySlot(EquipmentSlot.CHEST);
-        // у десантников и лётчика вместо рюкзака виден ранец парашюта
-        if (chest.getItem() instanceof TacArmorItem item && BackpackLayer.jumper(item.set)) return;
         float depth = chest.getItem() instanceof TacArmorItem item ? Designs.backDepth(item.set)
                 : chest.isEmpty() ? 2.1f : 3.1f;
+        if (bag.getItem() instanceof com.tacgear.ParachuteItem) {
+            pose.pushPose();
+            getParentModel().body.translateAndRotate(pose);
+            pose.translate(0, 0, (depth - 3) / 16f);
+            MeshRender.emit(ParachuteRender.pack(), pose, buffers.getBuffer(RenderType.entityCutoutNoCull(ParachuteRender.texture(bag))),
+                    light, LivingEntityRenderer.getOverlayCoords(entity, 0), 1, 1, 1, 1);
+            pose.popPose();
+            return;
+        }
         float[] data = BackpackRender.mesh(depth, BackpackItem.shape(bag));
         ResourceLocation texture = BackpackRender.texture(bag);
 
