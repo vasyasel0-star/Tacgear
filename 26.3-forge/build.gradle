@@ -31,10 +31,7 @@ repositories {
         if (org.gradle.internal.os.OperatingSystem.current().windows && new File(dir).isDirectory())
             maven { url = uri(dir); metadataSources { mavenPom(); artifact() } }
     }
-    maven {
-        url = 'https://maven.minecraftforge.net/'
-        content { excludeModule('net.minecraftforge', 'eventbus') }
-    }
+    maven { url = 'https://maven.minecraftforge.net/' }
     maven fg.minecraftLibsMaven
     maven { url = 'https://maven.maxhenkel.de/repository/public' }
     mavenCentral()
