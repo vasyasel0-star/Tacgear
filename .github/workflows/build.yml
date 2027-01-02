@@ -1,5 +1,13 @@
 name: Build mod
-on: [push, workflow_dispatch]
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Что собрать"
+        type: choice
+        default: forge
+        options: [forge, all, 1.19.2-forge, 1.20.1-forge, 26.3-forge, 1.21.1-neoforge]
 jobs:
   changes: # собираем только те версии, где что-то изменилось
     runs-on: ubuntu-latest
@@ -12,10 +20,19 @@ jobs:
       - id: pick
         env:
           BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+          PICK: ${{ inputs.version }}
         run: |
           all=$(ls -d *-forge *-neoforge *-fabric 2>/dev/null || true)
-          # ручной запуск, новая ветка или правка самого сборщика: собрать всё
-          if changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" 2>/dev/null) && ! grep -q '^.github/' <<< "$changed"; then
+          if [ "$EVENT" = workflow_dispatch ]; then
+            # ручной запуск: то, что выбрано в списке
+            case "$PICK" in
+              all) list=$all ;;
+              forge) list=$(ls -d *-forge) ;;
+              *) list=$PICK ;;
+            esac
+          elif changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" 2>/dev/null); then
+            # push: только папки версий, где есть правки
             list=$(for v in $all; do grep -q "^$v/" <<< "$changed" && echo "$v"; done || true)
           else
             list=$all
