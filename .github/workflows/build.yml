@@ -36,16 +36,36 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ startsWith(matrix.version, '26.') && 25 || startsWith(matrix.version, '1.21') && 21 || 17 }}
+      # кэш для 26.x, чтобы не качать Forge каждый раз
+      - uses: actions/cache@v4
+        if: ${{ startsWith(matrix.version, '26.') }}
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ matrix.version }}-${{ hashFiles(format('{0}/*.gradle', matrix.version), format('{0}/gradle.properties', matrix.version)) }}
       - uses: gradle/actions/setup-gradle@v3
         if: ${{ !startsWith(matrix.version, '26.') }}
         with:
           gradle-version: '8.8'
           cache-read-only: false
-      - run: gradle build --stacktrace
+      - run: |
+          # до 3 попыток: Maven Forge иногда не отвечает
+          for i in 1 2 3; do
+            gradle build --stacktrace && exit 0
+            [ $i -lt 3 ] && sleep 120
+          done
+          exit 1
         if: ${{ !startsWith(matrix.version, '26.') }}
         working-directory: ${{ matrix.version }}
       # 26.x собирается своим wrapper: ему нужен Gradle новее
-      - run: bash ./gradlew build --stacktrace
+      - run: |
+          # до 3 попыток: Maven Forge иногда не отвечает
+          for i in 1 2 3; do
+            bash ./gradlew build --stacktrace && exit 0
+            [ $i -lt 3 ] && sleep 120
+          done
+          exit 1
         if: ${{ startsWith(matrix.version, '26.') }}
         working-directory: ${{ matrix.version }}
       - uses: actions/upload-artifact@v4
