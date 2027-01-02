@@ -100,7 +100,7 @@ public final class StylePicker {
             swallow();
             return true;
         }
-        if (event.getButton() != 0 || !screen.getMenu().getCarried().isEmpty()) return false;
+        if (event.getButton() != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT || !screen.getMenu().getCarried().isEmpty()) return false;
         for (Slot slot : screen.getMenu().slots) {
             if (!hasPlus(slot)) continue;
             int sx = screen.getGuiLeft() + slot.x + 9, sy = screen.getGuiTop() + slot.y - 1;
