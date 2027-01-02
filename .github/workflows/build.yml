@@ -71,9 +71,15 @@ jobs:
         working-directory: ${{ matrix.version }}
         run: |
           if [[ "${{ matrix.version }}" == 26.* ]]; then cmd="bash ./gradlew"; else cmd="gradle"; fi
-          $cmd build --stacktrace && exit 0
-          # вторая попытка сразу; --refresh-dependencies заново проверяет то, что «не нашлось»
-          $cmd build --stacktrace --refresh-dependencies
+          # до 5 попыток: каждая продолжает с того, что уже скачано
+          extra=""
+          for i in 1 2 3 4 5; do
+            echo "=== попытка $i ==="
+            $cmd build --stacktrace $extra && exit 0
+            extra="--refresh-dependencies"
+            [ $i -lt 5 ] && sleep 30
+          done
+          exit 1
       - uses: actions/cache/save@v4
         if: always()
         with:
