@@ -1,0 +1,51 @@
+plugins {
+    id 'java'
+    id 'idea'
+    id 'eclipse'
+    id 'net.minecraftforge.gradle' version '[7.0.17,8)'
+}
+
+group = 'com.tacgear'
+version = "${minecraft_version}-${mod_version}"
+base { archivesName = 'tacgear' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+minecraft {
+    runs {
+        configureEach {
+            workingDir = layout.projectDirectory.dir('run')
+            systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
+        }
+        register('client')
+        register('server') { args '--nogui' }
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    // локальный кэш на Windows; на других машинах и на GitHub этих папок нет
+    ['C:/Users/statu/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/maven/MinecraftForge', 'C:/Users/statu/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/maven/mojang', 'C:/Users/statu/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/maven/MavenRepo', 'C:/Users/statu/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches/maven/forge'].each { dir ->
+        if (org.gradle.internal.os.OperatingSystem.current().windows && new File(dir).isDirectory())
+            maven { url = uri(dir); metadataSources { mavenPom(); artifact() } }
+    }
+    maven {
+        url = 'https://maven.minecraftforge.net/'
+        content { excludeModule('net.minecraftforge', 'eventbus') }
+    }
+    maven fg.minecraftLibsMaven
+    maven { url = 'https://maven.maxhenkel.de/repository/public' }
+    mavenCentral()
+}
+
+dependencies {
+    compileOnly 'de.maxhenkel.voicechat:voicechat-api:2.5.0'
+    implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xmaxerrs' << '2000'
+}

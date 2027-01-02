@@ -1,0 +1,15 @@
+{
+ "gui_light": "front",
+ "textures": {
+  "particle": "tacgear:item/medkit"
+ },
+ "display": {
+  "ground": {
+   "scale": [
+    0.3,
+    0.3,
+    0.3
+   ]
+  }
+ }
+}

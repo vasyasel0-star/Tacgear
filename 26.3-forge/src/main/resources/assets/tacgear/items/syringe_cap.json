@@ -1,0 +1,10 @@
+{
+ "model": {
+  "type": "minecraft:special",
+  "base": "tacgear:item/syringe_cap_3d",
+  "model": {
+   "type": "tacgear:item",
+   "kind": "syringe_cap"
+  }
+ }
+}

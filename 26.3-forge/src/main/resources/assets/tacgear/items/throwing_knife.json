@@ -1,0 +1,63 @@
+{
+ "model": {
+  "type": "minecraft:select",
+  "property": "minecraft:display_context",
+  "cases": [
+   {
+    "when": "gui",
+    "model": {
+     "type": "minecraft:model",
+     "model": "tacgear:item/throwing_knife_flat"
+    }
+   },
+   {
+    "when": [
+     "thirdperson_righthand",
+     "thirdperson_lefthand"
+    ],
+    "model": {
+     "type": "minecraft:special",
+     "base": "tacgear:item/throwing_knife_3d",
+     "model": {
+      "type": "tacgear:item",
+      "kind": "throwing_knife",
+      "variant": "hand"
+     }
+    }
+   },
+   {
+    "when": "ground",
+    "model": {
+     "type": "minecraft:special",
+     "base": "tacgear:item/throwing_knife_3d",
+     "model": {
+      "type": "tacgear:item",
+      "kind": "throwing_knife",
+      "variant": "far"
+     }
+    }
+   },
+   {
+    "when": "fixed",
+    "model": {
+     "type": "minecraft:special",
+     "base": "tacgear:item/throwing_knife_3d",
+     "model": {
+      "type": "tacgear:item",
+      "kind": "throwing_knife",
+      "variant": "side"
+     }
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:special",
+   "base": "tacgear:item/throwing_knife_3d",
+   "model": {
+    "type": "tacgear:item",
+    "kind": "throwing_knife",
+    "variant": "world"
+   }
+  }
+ }
+}

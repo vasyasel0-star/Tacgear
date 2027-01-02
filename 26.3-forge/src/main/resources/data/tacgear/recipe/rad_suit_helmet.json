@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IHI",
+    "SGS"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "H": "minecraft:sea_lantern",
+    "S": "minecraft:slime_ball",
+    "G": "minecraft:glass_pane"
+  },
+  "result": {
+    "id": "tacgear:rad_suit_helmet"
+  }
+}

@@ -35,12 +35,18 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: ${{ startsWith(matrix.version, '1.21') && 21 || 17 }}
+          java-version: ${{ startsWith(matrix.version, '26.') && 25 || startsWith(matrix.version, '1.21') && 21 || 17 }}
       - uses: gradle/actions/setup-gradle@v3
+        if: ${{ !startsWith(matrix.version, '26.') }}
         with:
           gradle-version: '8.8'
           cache-read-only: false
       - run: gradle build --stacktrace
+        if: ${{ !startsWith(matrix.version, '26.') }}
+        working-directory: ${{ matrix.version }}
+      # 26.x собирается своим wrapper: ему нужен Gradle новее
+      - run: bash ./gradlew build --stacktrace
+        if: ${{ startsWith(matrix.version, '26.') }}
         working-directory: ${{ matrix.version }}
       - uses: actions/upload-artifact@v4
         with:

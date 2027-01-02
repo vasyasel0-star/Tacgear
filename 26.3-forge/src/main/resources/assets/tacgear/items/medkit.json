@@ -1,0 +1,39 @@
+{
+ "model": {
+  "type": "minecraft:select",
+  "property": "minecraft:display_context",
+  "cases": [
+   {
+    "when": "gui",
+    "model": {
+     "type": "minecraft:model",
+     "model": "tacgear:item/medkit_flat"
+    }
+   },
+   {
+    "when": [
+     "thirdperson_righthand",
+     "thirdperson_lefthand"
+    ],
+    "model": {
+     "type": "minecraft:special",
+     "base": "tacgear:item/medkit_3d",
+     "model": {
+      "type": "tacgear:item",
+      "kind": "medkit",
+      "variant": "hand"
+     }
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:special",
+   "base": "tacgear:item/medkit_3d",
+   "model": {
+    "type": "tacgear:item",
+    "kind": "medkit",
+    "variant": "world"
+   }
+  }
+ }
+}

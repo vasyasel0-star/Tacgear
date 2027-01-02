@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WPW",
+    "LAL"
+  ],
+  "key": {
+    "W": "#minecraft:wool",
+    "P": "minecraft:paper",
+    "L": "minecraft:leather",
+    "A": "minecraft:apple"
+  },
+  "result": {
+    "id": "tacgear:medkit"
+  }
+}

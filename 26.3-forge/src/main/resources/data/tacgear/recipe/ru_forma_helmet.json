@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IDI",
+    "I I"
+  ],
+  "key": {
+    "I": "minecraft:green_wool",
+    "D": "minecraft:lime_dye"
+  },
+  "result": {
+    "id": "tacgear:ru_forma_helmet"
+  }
+}

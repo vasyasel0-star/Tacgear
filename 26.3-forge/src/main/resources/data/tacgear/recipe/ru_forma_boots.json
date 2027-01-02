@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "I I",
+    "L L"
+  ],
+  "key": {
+    "I": "minecraft:green_wool",
+    "L": "minecraft:lime_dye"
+  },
+  "result": {
+    "id": "tacgear:ru_forma_boots"
+  }
+}

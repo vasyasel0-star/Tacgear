@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "I I",
+    "L L"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "L": "minecraft:green_dye"
+  },
+  "result": {
+    "id": "tacgear:nato_boots"
+  }
+}

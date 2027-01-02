@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IHI",
+    "LRL"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "H": "minecraft:sea_lantern",
+    "L": "minecraft:leather",
+    "R": "minecraft:rail"
+  },
+  "result": {
+    "id": "tacgear:tunnel_ranger_helmet"
+  }
+}

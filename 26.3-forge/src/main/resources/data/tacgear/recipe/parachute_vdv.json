@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "tacgear:parachute",
+    "minecraft:light_blue_dye"
+  ],
+  "result": {
+    "id": "tacgear:parachute",
+    "components": {
+      "minecraft:custom_data": {
+        "Style": "vdv"
+      }
+    }
+  }
+}

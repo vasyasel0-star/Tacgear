@@ -53,6 +53,7 @@ Throwing knife, tomahawk, sapper shovel, police shield and baton, parachute, tac
 | 1.19.2 | Forge |
 | 1.20.1 | Forge |
 | 1.21.1 | NeoForge |
+| 26.3 | Forge |
 
 The mod is required on both the client and the server.
 

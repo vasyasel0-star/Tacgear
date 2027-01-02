@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IHI",
+    "IBI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "H": "minecraft:sea_lantern",
+    "B": "minecraft:magma_cream"
+  },
+  "result": {
+    "id": "tacgear:firefighter_helmet"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IDI",
+    "I I",
+    "I I"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "D": "minecraft:slime_ball"
+  },
+  "result": {
+    "id": "tacgear:rad_suit_leggings"
+  }
+}

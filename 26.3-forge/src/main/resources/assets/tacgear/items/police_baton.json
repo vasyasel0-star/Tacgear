@@ -1,0 +1,39 @@
+{
+ "model": {
+  "type": "minecraft:select",
+  "property": "minecraft:display_context",
+  "cases": [
+   {
+    "when": "gui",
+    "model": {
+     "type": "minecraft:model",
+     "model": "tacgear:item/police_baton_flat"
+    }
+   },
+   {
+    "when": [
+     "thirdperson_righthand",
+     "thirdperson_lefthand"
+    ],
+    "model": {
+     "type": "minecraft:special",
+     "base": "tacgear:item/police_baton_3d",
+     "model": {
+      "type": "tacgear:item",
+      "kind": "police_baton",
+      "variant": "hand"
+     }
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:special",
+   "base": "tacgear:item/police_baton_3d",
+   "model": {
+    "type": "tacgear:item",
+    "kind": "police_baton",
+    "variant": "world"
+   }
+  }
+ }
+}

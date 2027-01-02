@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "I I",
+    "ILI",
+    "III"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "L": "minecraft:orange_wool"
+  },
+  "result": {
+    "id": "tacgear:cosmonaut_chestplate"
+  }
+}
