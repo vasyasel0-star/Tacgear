@@ -36,38 +36,34 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ startsWith(matrix.version, '26.') && 25 || startsWith(matrix.version, '1.21') && 21 || 17 }}
-      # кэш для 26.x, чтобы не качать Forge каждый раз
-      - uses: actions/cache@v4
-        if: ${{ startsWith(matrix.version, '26.') }}
+      # кэш сохраняется и после падения: следующий запуск докачивает, а не начинает заново
+      - uses: actions/cache/restore@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ matrix.version }}-${{ hashFiles(format('{0}/*.gradle', matrix.version), format('{0}/gradle.properties', matrix.version)) }}
+          key: forge-${{ matrix.version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: forge-${{ matrix.version }}-
       - uses: gradle/actions/setup-gradle@v3
         if: ${{ !startsWith(matrix.version, '26.') }}
         with:
           gradle-version: '8.8'
-          cache-read-only: false
-      - run: |
-          # до 3 попыток: Maven Forge иногда не отвечает
-          for i in 1 2 3; do
-            gradle build --stacktrace && exit 0
-            [ $i -lt 3 ] && sleep 120
-          done
-          exit 1
-        if: ${{ !startsWith(matrix.version, '26.') }}
+          cache-disabled: true
+      - name: build
+        timeout-minutes: 20
         working-directory: ${{ matrix.version }}
-      # 26.x собирается своим wrapper: ему нужен Gradle новее
-      - run: |
-          # до 3 попыток: Maven Forge иногда не отвечает
-          for i in 1 2 3; do
-            bash ./gradlew build --stacktrace && exit 0
-            [ $i -lt 3 ] && sleep 120
-          done
-          exit 1
-        if: ${{ startsWith(matrix.version, '26.') }}
-        working-directory: ${{ matrix.version }}
+        run: |
+          if [[ "${{ matrix.version }}" == 26.* ]]; then cmd="bash ./gradlew"; else cmd="gradle"; fi
+          $cmd build --stacktrace && exit 0
+          # вторая попытка сразу; --refresh-dependencies заново проверяет то, что «не нашлось»
+          $cmd build --stacktrace --refresh-dependencies
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: forge-${{ matrix.version }}-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
         with:
           name: tacgear-${{ matrix.version }}
