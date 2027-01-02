@@ -127,12 +127,12 @@ public class TacGear {
         ITEMS.register(bus);
         TABS.register(bus);
         ModSounds.SOUNDS.register(bus);
-        MinecraftForge.EVENT_BUS.register(Loot.class);
+        net.minecraftforge.event.LootTableLoadEvent.BUS.addListener(Loot::load);
         MinecraftForge.EVENT_BUS.register(Abilities.class);
         MinecraftForge.EVENT_BUS.register(Back.class);
-        MinecraftForge.EVENT_BUS.register(HelmetLamp.class);
-        MinecraftForge.EVENT_BUS.register(LighterItem.Events.class);
-        MinecraftForge.EVENT_BUS.register(KazanokBlock.Events.class);
+        net.minecraftforge.event.TickEvent.PlayerTickEvent.Post.BUS.addListener(HelmetLamp::tick);
+        net.minecraftforge.event.TickEvent.PlayerTickEvent.Post.BUS.addListener(LighterItem.Events::tick);
+        net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock.BUS.addListener(KazanokBlock.Events::ignite);
         Network.register();
     }
 }
